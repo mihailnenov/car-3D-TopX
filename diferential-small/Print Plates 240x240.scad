@@ -23,7 +23,7 @@ use <Helical Gear Deferantial - New Small.scad>
 use <../wheel-and-transmission/Single Dogbone Shaft.scad>
 use <Defential Stand Bottom.scad>
 
-$fn = 90;
+$fn = 120;
 
 /* [Избор на плоча за печат] */
 // 1 = Фланци (2) + Външни зъбни колела (5) + Полуоски-кучешки кости (2)
