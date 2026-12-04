@@ -8,14 +8,15 @@ printed with the cut face on the bed. Gluing the two bed faces together gives
 exactly the original flange with all holes, seats and steps:
 
   INNER half (planet side, Z = -3 .. 0, bosses to +1):
-      bearing seat dia 15.08 with 0.4 mm lead chamfer, 3 bosses dia 5.40 x 1.0,
-      3 pin holes dia 5.00 (+0.15 mm chamfer), 3 tip holes dia 3.00 (+0.25 chamfer)
+      bearing seat dia 15.08 with 0.4 mm lead chamfer (cutting through bosses),
+      3 bosses dia 6.00 x 1.0, 3 pin holes dia 4.50 (+0.15 mm chamfer),
+      3 opposite pin holes dia 4.50 (+0.25 chamfer)
   OUTER half (Z = -6 .. -3):
       bearing seat dia 15.08 down to Z = -5, 1.00 mm collar with dia 13.00 hole,
-      3 pin holes dia 5.00, 3 tip holes dia 3.00
+      3 pin holes dia 4.50, 3 opposite pin holes dia 4.50
 
-The 3 planet pins (dia 5.05 through the whole 6 mm) and the 3 opposite pin
-tips (dia 3.05) pass through both halves and act as alignment dowels while
+The 3 planet pins (dia 4.50 through the whole 6 mm) and the 3 opposite pin
+journals (dia 4.40) pass through both halves and act as alignment dowels while
 the glue sets.
 """
 
@@ -59,9 +60,9 @@ flange_thick = 6.0
 flange_seat_d = 15.08
 seat_depth = 5.00
 pass_hole_d = 13.00
-flange_boss_od = 5.40
-flange_pin_hole = 5.00
-flange_tip_hole = 3.00
+flange_boss_od = 6.00
+flange_pin_hole = 4.50
+flange_tip_hole = 4.50
 brg_lead_chamfer = 0.40
 tip_lead_chamfer = 0.25
 
@@ -115,7 +116,7 @@ def carrier_flange(plain_d: float | None = None) -> Part:
     else:
         body = Part(cyl(plain_d, -flange_thick, flange_thick).wrapped)
 
-    # 3 spacer bosses dia 5.40 x 1.0 mm around the tip holes
+    # 3 spacer bosses dia 6.00 x 1.0 mm around the opposite pin holes (trimmed by bearing chamfer)
     for i in range(3):
         body += cyl(flange_boss_od, -0.1, planet_boss_h + 0.1, a_sp, i * 120 + pair_angle)
 
@@ -124,18 +125,19 @@ def carrier_flange(plain_d: float | None = None) -> Part:
         cyl(pass_hole_d, -flange_thick - 0.5, flange_thick + 1.0),
         # B. Bearing seat 6700 dia 15.08, Z = -5.00 .. 0.00
         cyl(flange_seat_d, -seat_depth, seat_depth + 0.1),
-        # C. 0.4 mm lead chamfer on the bearing seat entry
-        cone(flange_seat_d, flange_seat_d + 0.4, -brg_lead_chamfer, brg_lead_chamfer + 0.05),
+        # C. 0.4 mm lead chamfer on the bearing seat entry + upward cut through the 6.00 mm bosses
+        cone(flange_seat_d, flange_seat_d + 0.4, -brg_lead_chamfer, brg_lead_chamfer),
+        cyl(flange_seat_d + 0.4, -0.01, planet_boss_h + 0.51),
     ]
     for i in range(3):
         a_tip = i * 120 + pair_angle
         a_pin = i * 120
-        # D. Tip holes dia 3.00 through flange and boss, with lead chamfer
+        # D. Opposite pin holes dia 4.50 through flange and boss, with lead chamfer
         cuts.append(cyl(flange_tip_hole, -flange_thick - 0.5,
                         flange_thick + planet_boss_h + 1.0, a_sp, a_tip))
         cuts.append(cone(flange_tip_hole, flange_tip_hole + 0.4,
                          planet_boss_h - tip_lead_chamfer, tip_lead_chamfer + 0.05, a_sp, a_tip))
-        # E. Pin holes dia 5.00 through, with 0.15 mm inner lead chamfer
+        # E. Base pin holes dia 4.50 through, with 0.15 mm inner lead chamfer
         cuts.append(cyl(flange_pin_hole, -flange_thick - 0.5, flange_thick + 1.0, a_sp, a_pin))
         cuts.append(cone(flange_pin_hole, flange_pin_hole + 0.20, -0.15, 0.15 + 0.05, a_sp, a_pin))
 
