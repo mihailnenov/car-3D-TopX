@@ -107,7 +107,7 @@ module plate_1_gears_flanges_pins() {
 // ============================================================================
 
 module plate_2_stands_and_brackets() {
-    // Ред 1 (горе, Y = +38): 1x Основна П-образна стойка / шаси (~110 x 52 mm, Z = 0..9.5 mm)
+    // Ред 1 (горе, Y = +38): 1x Основна П-образна стойка / шаси (~128 x 52 mm, Z = 0..9.5 mm)
     if (include_main_chassis)
         translate([0, 38, 0])
             diff_u_stand();

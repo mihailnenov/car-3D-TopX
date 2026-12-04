@@ -271,7 +271,21 @@ module floor_extension_left(total_len) {
     translate([-(ramp_x_bot + corner_r), -ext_floor_w / 2, 0])
         cube([corner_r, ext_floor_w, stand_base_h]);
 
-    // Б) Две наклонени (~41°) странични рампи покрай отвора за колелото Z=14
+    // Б) Език под долното ухо на шенкела (горната му повърхност е 12.0 mm под оста на колелото)
+    hull() {
+        translate([-K, 0, 0])
+            cylinder(r = tongue_r, h = stand_base_h);
+        translate([-(K - ext_floor_end - 2), -tongue_w / 2, 0])
+            cube([2, tongue_w, stand_base_h]);
+    }
+
+    // В) Площадка за стъпалото на скобата на горната панта (+Y)
+    hull()
+        for (a = [br_foot_x[0] + 1, br_foot_x[1] - 1], y = [br_y0 + 1, br_y0 + br_t - 1])
+            translate([-K + a, y, 0])
+                cylinder(r = 2, h = stand_base_h);
+
+    // Г) Две наклонени (~41°) странични рампи покрай отвора за колелото Z=14
     //    (|Y| > 10.2 mm: заобикалят зъбите на Z=14 при |Y| <= 9.6 mm; +Y рампата спира на 12.8 mm до скобата)
     for (r = [[-ext_floor_w / 2, ext_floor_w / 2 - 10.2], [10.2, br_y0 - 0.2 - 10.2]])
         hull() {

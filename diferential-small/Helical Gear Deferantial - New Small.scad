@@ -114,7 +114,7 @@ fd_x_wheel    = dogbone_param("fd_x_wheel"); // 0.00
 fd_beta       = dogbone_param("fd_beta");    // 20
 fd_w          = dogbone_param("fd_w");       // 7.0  Ширина на зъбните колела (от "Single Dogbone Shaft.scad")
 s1            = shaft_param("s1");           // 5.65 Квадрат на полуоската
-sq_clearance  = 0.10;
+sq_clearance  = 0.00;                        // 0.00 mm номинално -> плътно набиване върху квадрат 5.65 mm (с FDM свиването)
 wheel_d       = 43.0;                        // Външен диаметър на гумата (от "Wheel  Drive Mechanism.scad")
 
 /* [Колело Z=14 и лагер MR128 на полуоската ("Single Dogbone Shaft.scad")] */
@@ -426,12 +426,13 @@ module steering_knuckle_side(exploded = false, steer = 0) {
         }
 }
 
-// Z=10 с квадратен отвор 5.75 mm (dogbone ъгли) за полуоската
+// Z=10 със скосен квадратен отвор 5.65 mm (плътно набиване, без dogbone ъгли, скосяване 0.25 mm)
 module final_drive_gear() {
     difference() {
         herringbone_gear_3d(z = fd_z_drive, m_val = fd_m, w = fd_w,
                             beta_val = fd_beta, x_val = fd_x_drive, hand = 1);
-        dogbone_square_hole(s1 + sq_clearance, fd_w + 1, 0.65);
+        translate([0, 0, -0.5])
+            chamfered_box(s1 + sq_clearance, fd_w + 1, 0.25);
     }
 }
 
