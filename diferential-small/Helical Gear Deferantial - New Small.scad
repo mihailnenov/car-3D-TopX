@@ -6,8 +6,8 @@
 // синхронизиран с тях:
 //
 //   - Flanges + Planet Gears.scad           -> фланци Z=27, отделни оси, сателити Z=12, лагери 6700
-//   - Sun Gears -Square + Triangel Holes.scad -> мъжко / женско слънце (8 mm, квадрат + триъгълник)
-//   - Square shaft small.scad                -> стъпаловиден вал + обърната втулка за лагерите
+//   - Sun Gears -Square + Triangel Holes.scad -> монолитни полуоски LH/RH (слънце + втулка + квадрат) + дистанционер 9.80 mm + ос ф3x60
+//   - Square shaft small.scad                -> размери за лагерите и квадратния накрайник 5.65 mm
 //   - Defential Stand Bottom.scad            -> П-образна стойка с удължение (шаси) + скоби + лагерни стойки MR128
 //   - ../wheel-and-transmission/...          -> шенкел, полуоска-кучешка кост + колело Z=14 + MR128, главина, джанта
 //
@@ -33,11 +33,11 @@ $fn = 90;
 // 4  = Отделна сателитна ос 39.0 mm - за печат (6 броя)
 // 5  = Сателит Z=12 LH - за печат (3 броя)
 // 6  = Сателит Z=12 RH - за печат (3 броя)
-// 7  = ЛЯВО слънце (ЖЕНСКО, LH) - за печат (1 брой)
-// 8  = Стъпаловиден вал - за печат (2 броя)
-// 9  = ДЯСНО слънце (МЪЖКО, RH) - за печат (1 брой)
+// 7  = ЛЯВ монолитен вал със слънце (LH) - за печат (1 брой)
+// 8  = Централна дистанционна тръбичка 9.80 mm - за печат (1 брой)
+// 9  = ДЕСЕН монолитен вал със слънце (RH) - за печат (1 брой)
 // 10 = Задвижващ ШЕВРОНЕН ПИНЬОН Z=12 - за печат (1 брой)
-// 11 = Втулка за лагерите - за печат (2 броя)
+// 11 = Комплект монолитни валове (LH + RH + дистанционер) - за печат
 // 12 = П-образна стойка с удължение до шенкелите - за печат (1 брой)
 // 13 = Шевронно колело Z=10 за полуоската (крайна предавка) - за печат (2 броя)
 // 14 = Шевронно колело Z=14 с главина за MR128 (на полуоската-кучешка кост) - за печат (2 броя)
@@ -71,26 +71,25 @@ ring_beta      = carrier_param("ring_beta");
 // От "Sun Gears -Square + Triangel Holes.scad"
 z_sun          = carrier_param("z_sun");        // 12
 sun_total_w    = sun_param("sun_total_w");      // 8.0  Ширина на слънцето
-center_gap     = sun_param("center_gap");       // 10.0 Разстояние между двете слънца (телескоп)
-s2_depth       = sun_param("s2_depth");         // 2.0  Дълбочина на квадратния отвор в слънцето
+center_gap     = sun_param("center_gap");       // 10.0 Разстояние между двете слънца
+tube_gap       = sun_param("tube_gap");         // 0.20 Аксиална хлабина на дистанционната тръбичка
+total_axle_h   = sun_param("total_axle_h");     // 33.0 Обща дължина на монолитния вал
 
 // От "Square shaft small.scad"
 h1             = shaft_param("h1");             // 10.0 Квадрат 5.65 mm
-h2             = shaft_param("h2");             // 17.0 Квадрат 4.24 mm
-sleeve_total_h = shaft_param("sleeve_total_h"); // 15.0 Обща дължина на втулката
 
 // Изчислено разположение (локални координати: Z = 0 е вътрешното лице на фланеца)
 side_gap   = (carrier_gap - (2 * sun_total_w + center_gap)) / 2; // 1.0 mm между фланеца и слънцето
-shaft_z0   = side_gap - (h1 + h2 - s2_depth);                    // -24.0 mm (начало на вала)
+shaft_z0   = side_gap + sun_total_w - total_axle_h;              // -24.0 mm (външен край на вала)
 
-// Фазиране на слънцата: женското (ляво) зацепва десните сателити, мъжкото (дясно) - левите
+// Фазиране на слънцата: лявото (LH) зацепва десните сателити, дясното (RH) - левите
 tooth_pitch    = carrier_param("tooth_pitch");
 helix_rate     = carrier_param("helix_rate");
 pin_step_h     = carrier_param("pin_step_h");
-sun_f_phase    = wrap_angle(tooth_pitch / 2 + 240 + carrier_param("planet_phase_R")
-                            - helix_rate * (carrier_gap - pin_step_h - side_gap), tooth_pitch);
-sun_m_phase    = wrap_angle(tooth_pitch / 2 + 180 - carrier_param("planet_phase_L")
-                            - helix_rate * (carrier_gap - side_gap - pin_step_h), tooth_pitch);
+sun_f_phase    = wrap_angle(tooth_pitch / 2 + 60 + carrier_param("planet_phase_R")
+                            - helix_rate * (carrier_gap - pin_step_h - (side_gap + sun_total_w)), tooth_pitch);
+sun_m_phase    = wrap_angle(tooth_pitch / 2 - carrier_param("planet_phase_L")
+                            - helix_rate * (carrier_gap - pin_step_h - (side_gap + sun_total_w)), tooth_pitch);
 
 /* [Задвижващ ШЕВРОНЕН ПИНЬОН (зацепен за левия фланец)] */
 pinion_z        = 12;
@@ -179,11 +178,15 @@ else if (view_mode == 3)  translate([0, 0, flange_thick]) carrier_flange();
 else if (view_mode == 4)  cantilever_planet_pin();
 else if (view_mode == 5)  planet_gear_short(hand = -1);
 else if (view_mode == 6)  planet_gear_short(hand = 1);
-else if (view_mode == 7)  sun_gear_female(hand = -1);
-else if (view_mode == 8)  stepped_square_shaft();
-else if (view_mode == 9)  sun_gear_male(hand = 1);
+else if (view_mode == 7)  unified_sun_axle(hand = -1);
+else if (view_mode == 8)  center_spacer_tube();
+else if (view_mode == 9)  unified_sun_axle(hand = 1);
 else if (view_mode == 10) drive_pinion();
-else if (view_mode == 11) bearing_sleeve();
+else if (view_mode == 11) {
+    translate([-10, 0, 0]) unified_sun_axle(hand = -1);
+    translate([ 10, 0, 0]) unified_sun_axle(hand = 1);
+    translate([ 26, 0, 0]) center_spacer_tube();
+}
 else if (view_mode == 12) diff_u_stand();
 else if (view_mode == 13) final_drive_gear();
 else if (view_mode == 14) translate([0, 0, fd_w]) rotate([180, 0, 0]) wheel_gear(); // главината нагоре
@@ -226,14 +229,23 @@ module full_differential_assembly_local(cutaway = false, exploded = false) {
             // 1. КАСЕТА: 2 фланеца + 6 оси + 6 сателита + 2 лагера 6700
             carrier_planets_assembly(cutaway = false, exploded = exploded);
 
-            // 2. ЛЯВА ПОЛУОСКА: женско слънце (LH) – зацепва десните сателити (RH)
+            // 2. ЛЯВА ПОЛУОСКА (LH монолитен вал) – зацепва десните сателити (RH)
             rotate([0, 0, sun_f_phase])
-                half_axle(is_male = false, exploded = exploded);
+                half_axle(is_right = false, exploded = exploded);
 
-            // 3. ДЯСНА ПОЛУОСКА: мъжко слънце (RH) – зацепва левите сателити (LH)
+            // 3. ДЯСНА ПОЛУОСКА (RH монолитен вал) – зацепва левите сателити (LH)
             translate([0, 0, carrier_gap])
             rotate([180, 0, sun_m_phase])
-                half_axle(is_male = true, exploded = exploded);
+                half_axle(is_right = true, exploded = exploded);
+
+            // 3б. ЦЕНТРАЛНА ДИСТАНЦИОННА ТРЪБИЧКА (9.80 mm) И СТОМАНЕНА ОС ф3.0 x 60.0 mm
+            color("LightSteelBlue")
+            translate([0, 0, carrier_gap / 2 - (center_gap - tube_gap) / 2])
+                center_spacer_tube();
+
+            color("DimGray")
+            translate([0, 0, carrier_gap / 2])
+                central_steel_rod();
 
             // 4. ЗАДВИЖВАЩ ПИНЬОН (зацепен за левия фланец, завъртян на pinion_angle към скобите +Y)
             color("Crimson")
@@ -283,35 +295,21 @@ module full_differential_assembly_local(cutaway = false, exploded = false) {
     }
 }
 
-// Полуоска в локални координати (Z = 0 е вътрешното лице на фланеца, +Z към центъра)
-module half_axle(is_male = true, exploded = false) {
-    e_sun   = exploded ? explode_dist * 0.35 : 0;
+// Монолитна полуоска в локални координати (Z = 0 е вътрешното лице на фланеца, +Z към центъра)
+module half_axle(is_right = true, exploded = false) {
     e_shaft = exploded ? explode_dist * 1.60 : 0;
 
-    // А. Слънце (от Z = 1.0 до Z = 9.0, телескопът сочи към центъра)
-    color(is_male ? "DarkOrange" : "DodgerBlue")
-    translate([0, 0, side_gap - e_sun]) {
-        if (is_male) sun_gear_male(hand = 1);
-        else         sun_gear_female(hand = -1);
-    }
+    // А. Монолитен вал: слънце (Z = 1..9) + праг 6700 + шийка 6700 + шийка 2x MR128 + квадрат 5.65 (до Z = -24)
+    color(is_right ? "DarkOrange" : "DodgerBlue")
+    translate([0, 0, side_gap + sun_total_w - e_shaft])
+    rotate([180, 0, 0])
+        unified_sun_axle(hand = is_right ? 1 : -1);
 
-    translate([0, 0, shaft_z0 - e_shaft]) {
-        // Б. Стъпаловиден вал (локално от Z = -24 до Z = 9)
-        color("Gold")
-            stepped_square_shaft();
-
-        // В. Обърната втулка (фланецът ф12 опира в слънцето)
-        color("SteelBlue")
-        translate([0, 0, h1 + sleeve_total_h])
-        rotate([180, 0, 0])
-            bearing_sleeve();
-
-        // Г. Два лагера MR128 (8x12x3.5) върху шийката ф8.08 на втулката
-        color("LightSlateGray", 0.65)
-        for (dz = [0, 3.5])
-            translate([0, 0, h1 + dz])
-                bearing_ring(od = 12.0, id = 8.0, w = 3.45);
-    }
+    // Б. Два лагера MR128 (8x12x3.5) върху шийката ф8.08 (Z = -14.0..-7.0)
+    color("LightSlateGray", 0.65)
+    for (dz = [0, 3.5])
+        translate([0, 0, shaft_z0 + h1 + dz - e_shaft])
+            bearing_ring(od = 12.0, id = 8.0, w = 3.45);
 }
 
 

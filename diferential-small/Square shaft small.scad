@@ -62,7 +62,11 @@ hole_s2 = s2 + clearance; // 4.34 мм
 function shaft_param(key) =
     let (t = [
         ["s1", s1], ["h1", h1], ["s2", s2], ["h2", h2], ["h3", h3], ["h3_straight", h3_straight],
-        ["clearance", clearance], ["sleeve_total_h", sleeve_total_h]
+        ["clearance", clearance], ["sleeve_total_h", sleeve_total_h],
+        ["corner_clip", corner_clip],
+        ["d_mid", d_mid], ["d_top", d_top],
+        ["l_flange", l_flange], ["l_mid", l_mid], ["l_top", l_top],
+        ["chamfer_mid", chamfer_mid], ["chamfer_top", chamfer_top]
     ], i = search([key], t)[0])
     assert(is_num(i), str("shaft_param: непознат ключ ", key))
     t[i][1];
