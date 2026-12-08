@@ -20,12 +20,15 @@ use <../wheel-and-transmission/Wheel Drum.scad>
 $fn = 90;
 
 /* [Избор на изглед] */
-// 0 = Задна стойка/шаси (за печат, 1 брой)
+// 0 = Сглобена 3-делна задна стойка/шаси (централна плоча + 2 задни крила)
 // 1 = Задна външна лагерна стойка 2x 6700 (за печат на плоската страна, 2 еднакви броя)
 // 2 = Задна главина без чашка (за печат вертикално, 2 еднакви броя)
 // 3 = Задна права полуоска (за печат легнала на плоската страна, 2 еднакви броя)
-// 4 = Сглобен заден мост: стойка + диференциални/колесни лагерни стойки + капаци
+// 4 = Сглобен заден мост: 3-делна стойка + диференциални/колесни/външни лагерни стойки + капаци
 // 5 = ПЪЛНА СГЛОБКА на задния мост: диференциал + стойка + лагери + полуоски + главини + колела
+// 6 = Само споделената централна плоча (плоска Z=0..4.0 mm, БЕЗ подпори)
+// 7 = Само задно крило (плоско на Z=0, БЕЗ подпори — принтират се 2 еднакви броя)
+// 8 = 3-те части на задната стойка наредени за печат (Z=0, БЕЗ подпори)
 rear_view   = 5;
 show_stand  = true;   // true = показва стойката и лагерните стойки в rear_view = 5
 show_wheels = true;   // true = показва правите полуоски, главините и колелата в rear_view = 5
@@ -54,6 +57,13 @@ wb_wing_hole_y     = stand_param("wb_wing_hole_y");
 wb_tap_d           = stand_param("wb_tap_d");
 wheel_axis_z       = stand_param("wheel_axis_z");
 kingpin_from_center = stand_param("kingpin_from_center"); // 57.915 mm
+wing_pad_inner_y   = stand_param("wing_pad_inner_y");
+wing_pad_x_in      = stand_param("wing_pad_x_in");
+wing_step_clr      = stand_param("wing_step_clr");
+wing_step_w        = stand_param("wing_step_w");
+center_bottom_z    = stand_param("center_bottom_z");
+center_deck_top    = stand_param("center_deck_top");
+wing_col_top_z     = stand_param("wing_col_top_z");
 
 /* [Външна лагерна стойка за 2x 6700 (10x15x4 mm) при X = ±57.915 mm] */
 rb_brg_d           = 15.10; // Легло за 2x 6700 (10x15x4)
@@ -148,103 +158,82 @@ if (rear_view == 5) {
         translate([-120, -60, -1])
             cube([240, 120, 1]);
 }
+if (rear_view == 6) stand_center_plate_print();
+if (rear_view == 7) rear_wing_left();
+if (rear_view == 8) rear_stand_3pc_print();
 
 
 // ============================================================================
-// 1. ЗАДНА СТОЙКА / МОСТ (с канали за 2x 6700 при ±57.915 mm, без шенкелни уши)
+// 1. 3-ДЕЛНА ЗАДНА СТОЙКА (СПОДЕЛЕНА ЦЕНТРАЛНА ПЛОЧА + 2 ЕДНАКВИ КРИЛА БЕЗ ПОДПОРИ)
 // ============================================================================
 module rear_u_stand() {
-    total_len = stand_inner_gap + 2 * total_boss_w; // 59.8 mm
-    ear_y     = stand_depth / 2 + ear_ext - mount_boss_d / 2;
+    stand_center_plate();
+    rear_wing_left();
+    rear_wing_right();
+}
 
-    color("SteelBlue")
+// Задно крило (симетрично по Y -> принтират се 2 еднакви броя легнали на Z = 0)
+module rear_wing_left() {
+    total_len  = stand_inner_gap + 2 * total_boss_w; // 59.8 mm
+    x_step     = -(total_len / 2 + wing_step_clr);    // -29.95 mm
+    x_step_out = x_step - wing_step_w;                // -32.45 mm
+    x_ramp_bot = -(total_len / 2 + center_raise + 1.0); // -37.40 mm
+    x_pad_in   = -wing_pad_x_in;                      // -20.90 mm
+    pad_w_y    = stand_depth / 2 - wing_pad_inner_y;  // 6.50 mm
+    outer_end  = rb_x_center + 5.5;                   // 63.415 mm
+
+    color("CornflowerBlue")
     difference() {
         union() {
-            // А) Повдигната централна плоча (Z = center_raise .. center_raise + stand_base_h)
-            translate([-total_len / 2, -stand_depth / 2, center_raise])
-                cube([total_len, stand_depth, stand_base_h]);
+            // А) Нисък под с пълна ширина (Z = 0..stand_base_h)
+            hull()
+                for (x = [x_ramp_bot, -(outer_end - corner_r)], dy = [-1, 1])
+                    translate([x, dy * (stand_depth / 2 - corner_r), 0])
+                        cylinder(r = corner_r, h = stand_base_h);
+            translate([x_ramp_bot - 0.1, -stand_depth / 2, 0])
+                cube([corner_r + 0.1, stand_depth, stand_base_h]);
 
-            // Б) 4 заоблени монтажни уши отстрани
-            for (side_x = [-1, 1], side_y = [-1, 1]) {
-                hull() {
-                    translate([
-                        side_x * (stand_inner_gap / 2 + total_boss_w / 2),
-                        side_y * (stand_depth / 2 - corner_r),
-                        center_raise
-                    ])
-                    cylinder(d = mount_boss_d, h = stand_base_h);
-
-                    translate([
-                        side_x * (stand_inner_gap / 2 + total_boss_w / 2),
-                        side_y * ear_y,
-                        center_raise
-                    ])
-                    cylinder(d = mount_boss_d, h = stand_base_h);
-                }
+            // Б) Симетрични плътни отдолу странични колони покрай Z=14 до Z = wing_col_top_z (12.50 mm -> +3 mm до основата на MR128 стойката)
+            for (sy = [-1, 1]) {
+                y0 = (sy < 0) ? -stand_depth / 2 : 10.2;
+                w  = stand_depth / 2 - 10.2;
+                translate([0, y0, 0])
+                rotate([-90, 0, 0])
+                linear_extrude(height = w)
+                    polygon([
+                        [x_ramp_bot, 0],
+                        [x_step,     0],
+                        [x_step,     -wing_col_top_z],
+                        [x_step_out, -wing_col_top_z],
+                        [x_ramp_bot, -stand_base_h]
+                    ]);
             }
 
-            // В) Ниски странични удължения (до X = ±63.5 mm) + 41° рампи
-            for (side = [-1, 1])
-                mirror([side > 0 ? 1 : 0, 0, 0])
-                    rear_floor_extension_left(total_len);
+            // В) Две вътрешни опорни стъпала под централната плоча (Z = 0..center_bottom_z = 5.50 mm)
+            for (y0 = [-stand_depth / 2, wing_pad_inner_y])
+                translate([x_step, y0, 0])
+                    cube([x_pad_in - x_step, pad_w_y, center_bottom_z]);
         }
 
-        // А) Канали и M3 отвори за двете големи стойки на диференциала
-        for (side = [-1, 1]) {
-            translate([side * (stand_inner_gap / 2 + total_boss_w / 2), 0, center_raise + stand_base_h / 2])
-                cube([total_boss_w + 2 * db_slot_clr, db_tab_w + 2 * db_slot_clr, stand_base_h + 2], center = true);
+        // Отвори в ниския под (MR128 стойка + външна стойка 2x 6700)
+        rear_floor_holes_left();
 
-            for (sy = [-1, 1])
-                translate([side * (stand_inner_gap / 2 + total_boss_w / 2), sy * db_wing_hole_y, center_raise])
-                    m3_tapped_hole(db_tap_d, stand_base_h);
-        }
-
-        // Б) Отвори в двете удължения (MR128 стойки + външни 2x 6700 стойки)
-        for (side = [-1, 1])
-            mirror([side > 0 ? 1 : 0, 0, 0])
-                rear_floor_holes_left();
-
-        // В) 4 отвора M3 в централните уши
-        for (side_x = [-1, 1], side_y = [-1, 1]) {
-            translate([
-                side_x * (stand_inner_gap / 2 + total_boss_w / 2),
-                side_y * ear_y,
-                center_raise
-            ])
-            m3_tapped_hole(mount_hole_d, stand_base_h);
-        }
-
-        // Г) Триъгълни олекотяващи отвори под диференциала
-        translate([0, 0, center_raise + stand_base_h - stand_base_h - 0.1])
-            linear_extrude(height = stand_base_h + 0.2)
-                triangular_floor_pockets();
+        // 2x отвора ф2.65 mm за резба M3 в опорните стъпала
+        for (sy = [-1, 1])
+            translate([-(stand_inner_gap / 2 + total_boss_w / 2), sy * db_wing_hole_y, 0])
+                m3_tapped_hole(db_tap_d, center_bottom_z);
     }
 }
 
-module rear_floor_extension_left(total_len) {
-    ramp_x_top = total_len / 2;             // 29.9 mm
-    ramp_x_bot = ramp_x_top + center_raise; // 36.4 mm
-    outer_end  = rb_x_center + 5.5;         // 63.4 mm (излиза чисто отвъд външния лагер 6700)
+module rear_wing_right() {
+    mirror([1, 0, 0])
+        rear_wing_left();
+}
 
-    // Нисък под с пълна ширина
-    hull()
-        for (x = [-(ramp_x_bot + corner_r), -(outer_end - corner_r)], dy = [-1, 1])
-            translate([x, dy * (stand_depth / 2 - corner_r), 0])
-                cylinder(r = corner_r, h = stand_base_h);
-    translate([-(ramp_x_bot + corner_r), -stand_depth / 2, 0])
-        cube([corner_r, stand_depth, stand_base_h]);
-
-    // Симетрични 41° странични рампи покрай отвора за Z=14
-    for (sy = [-1, 1]) {
-        y0 = (sy < 0) ? -stand_depth / 2 : 10.2;
-        w  = stand_depth / 2 - 10.2;
-        hull() {
-            translate([-ramp_x_top, y0, center_raise])
-                cube([1.0, w, stand_base_h]);
-            translate([-(ramp_x_bot + 1.0), y0, 0])
-                cube([1.0, w, stand_base_h]);
-        }
-    }
+module rear_stand_3pc_print() {
+    stand_center_plate_print();
+    translate([-11, 0, 0]) rear_wing_left();
+    translate([ 11, 0, 0]) rear_wing_right();
 }
 
 module rear_floor_holes_left() {

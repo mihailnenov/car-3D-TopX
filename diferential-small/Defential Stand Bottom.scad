@@ -124,15 +124,30 @@ br_screw_x       = [16.5, 22.0];
 br_screw_d       = 3.4;   // Проходен отвор ф3.4 mm в стъпалото на скобата за M3
 br_tap_d         = 2.65;  // Отвор ф2.65 mm в шасито за нарязване на резба M3
 
+/* [Разделяне на стойката на 3 части за печат без подпори (център + 2 крила)] */
+wing_pad_inner_y  = 7.50;              // Вътрешен ръб на стъпалото (0.4 mm хлабина до канала db_tab |Y|<=7.10)
+wing_pad_x_in     = stand_inner_gap / 2; // 20.90 mm (0.90 mm хлабина до венеца Z=27)
+wing_step_clr     = 0.05;              // Хлабина при плъзгащия праг X = +-29.95 mm към центъра
+wing_step_w       = 2.50;              // Ширина на горния опорен праг (X = +-29.95..-32.45 mm, Z = 0..9.50)
+center_base_h     = stand_base_h + 1.0; // 4.0 mm дебелина на централната плоча (+1 mm спрямо 3.0 mm)
+center_deck_top   = center_raise + stand_base_h; // 9.50 mm непроменена горна равнина
+center_bottom_z   = center_deck_top - center_base_h; // 5.50 mm долна равнина на централната плоча
+center_frame_wall = rib_wall + 1.0;    // 3.4 mm ширина на крайните пръти/рамка (+1 mm спрямо 2.4 mm)
+wing_col_top_z    = center_deck_top + db_wing_h; // 12.50 mm (+3 mm до горния ръб на основата на MR128 стойката)
+
 /* [Изглед] */
-// 0 = само шасито (повдигнат център + канали + отвори ф2.65 mm) - за печат
+// 0 = Сглобена 3-делна основна стойка (централна плоча + 2 странични крила)
 // 1 = само скоба L - за печат
 // 2 = само скоба R - за печат
 // 3 = само малката лагерна стойка MR128 (колело Z=14) - за печат (2 еднакви броя)
 // 4 = само голямата долна лагерна стойка 2x MR128 (диференциал) - за печат (2 еднакви броя)
 // 5 = само полукапакът (скобата) за 2x MR128 на диференциала - за печат (2 еднакви броя)
-// 6 = сглобен изглед (шаси + 2 скоби + 2 малки + 2 големи стойки + 2 полукапака)
-// 7 = разглобен изглед (скоби и долни стойки на +14 mm, полукапаци на +28 mm)
+// 6 = сглобен изглед (3-делна стойка + 2 скоби + 2 малки + 2 големи стойки + 2 полукапака)
+// 7 = разглобен изглед (крилата на +-8 / Z-4, скоби и долни стойки на +14, полукапаци на +28 mm)
+// 8 = само централната плоча (плоска Z=0..4.0 mm, за печат БЕЗ подпори)
+// 9 = само предно ляво крило (плоско на Z=0, за печат БЕЗ подпори)
+// 10 = само предно дясно крило (плоско на Z=0, за печат БЕЗ подпори)
+// 11 = 3-те части на предната стойка наредени за печат (Z=0, БЕЗ подпори)
 stand_view = 6;
 
 // Достъп до размерите от други файлове (use <...> внася само модули и функции, не и променливи)
@@ -151,7 +166,11 @@ function stand_param(key) =
         ["db_wing_hole_y", db_wing_hole_y], ["db_tap_d", db_tap_d],
         ["wb_tab_w", wb_tab_w], ["wb_slot_clr", wb_slot_clr],
         ["wb_wing_hole_y", wb_wing_hole_y], ["wb_tap_d", wb_tap_d],
-        ["wheel_axis_z", wheel_axis_z]
+        ["wheel_axis_z", wheel_axis_z],
+        ["wing_pad_inner_y", wing_pad_inner_y], ["wing_pad_x_in", wing_pad_x_in],
+        ["wing_step_clr", wing_step_clr], ["wing_step_w", wing_step_w],
+        ["center_base_h", center_base_h], ["center_bottom_z", center_bottom_z],
+        ["center_deck_top", center_deck_top], ["wing_col_top_z", wing_col_top_z]
     ], i = search([key], t)[0])
     assert(is_num(i), str("stand_param: непознат ключ ", key))
     t[i][1];
@@ -174,7 +193,9 @@ if (stand_view == 6) {
     chassis_diff_bearing_caps();
 }
 if (stand_view == 7) {
-    diff_u_stand();
+    stand_center_plate();
+    translate([-8, 0, -4]) front_wing_left();
+    translate([ 8, 0, -4]) front_wing_right();
     translate([0, 0, 14]) {
         chassis_brackets();
         chassis_wheel_bearing_blocks();
@@ -183,126 +204,170 @@ if (stand_view == 7) {
     translate([0, 0, 28])
         chassis_diff_bearing_caps();
 }
+if (stand_view == 8)  stand_center_plate_print();
+if (stand_view == 9)  front_wing_left();
+if (stand_view == 10) front_wing_right();
+if (stand_view == 11) front_stand_3pc_print();
 
 // ============================================================================
-// МОДУЛ НА ШАСИТО С ПОВДИГНАТ ЦЕНТЪР И КАНАЛИ ЗА ЛАГЕРНИТЕ СТОЙКИ
+// 3-ДЕЛНА СТОЙКА: СПОДЕЛЕНА ЦЕНТРАЛНА ПЛОЧА + 2 ПРЕДНИ КРИЛА (БЕЗ ПОДПОРИ)
 // ============================================================================
 
 module diff_u_stand() {
-    // Обща дължина на повдигнатия център включва зоните на двете големи стойки (59.8 mm)
-    total_len = stand_inner_gap + 2 * total_boss_w;
+    stand_center_plate();
+    front_wing_left();
+    front_wing_right();
+}
+
+// Споделена централна плоча (Z = 5.50 .. 9.50 mm -> 4.0 mm дебелина,
+// печати се легнала на Z = 0..4.0 mm без подпори — еднаква за преден и заден мост)
+module stand_center_plate() {
+    total_len = stand_inner_gap + 2 * total_boss_w; // 59.8 mm
     ear_y     = stand_depth / 2 + ear_ext - mount_boss_d / 2;
 
     color("SteelBlue")
     difference() {
-        // 1. ПОЗИТИВНО ТЯЛО
-        union() {
-            // А) Повдигната централна плоча (Z = center_raise .. center_raise + stand_base_h)
-            translate([-total_len / 2, -stand_depth / 2, center_raise])
-                cube([total_len, stand_depth, stand_base_h]);
+        intersection() {
+            union() {
+                // А) Повдигната централна плоча (Z = center_bottom_z .. center_deck_top, 4.0 mm)
+                translate([-total_len / 2, -stand_depth / 2, center_bottom_z])
+                    cube([total_len, stand_depth, center_base_h]);
 
-            // Б) 4 заоблени монтажни уши отстрани (на нивото на повдигнатия център)
-            for (side_x = [-1, 1], side_y = [-1, 1]) {
-                hull() {
-                    translate([
-                        side_x * (stand_inner_gap / 2 + total_boss_w / 2),
-                        side_y * (stand_depth / 2 - corner_r),
-                        center_raise
-                    ])
-                    cylinder(d = mount_boss_d, h = stand_base_h);
+                // Б) 4 заоблени монтажни уши отстрани (4.0 mm)
+                for (side_x = [-1, 1], side_y = [-1, 1]) {
+                    hull() {
+                        translate([
+                            side_x * (stand_inner_gap / 2 + total_boss_w / 2),
+                            side_y * (stand_depth / 2 - corner_r),
+                            center_bottom_z
+                        ])
+                        cylinder(d = mount_boss_d, h = center_base_h);
 
-                    translate([
-                        side_x * (stand_inner_gap / 2 + total_boss_w / 2),
-                        side_y * ear_y,
-                        center_raise
-                    ])
-                    cylinder(d = mount_boss_d, h = stand_base_h);
+                        translate([
+                            side_x * (stand_inner_gap / 2 + total_boss_w / 2),
+                            side_y * ear_y,
+                            center_bottom_z
+                        ])
+                        cylinder(d = mount_boss_d, h = center_base_h);
+                    }
                 }
             }
 
-            // В) Удължения до шенкелите + две 41° странични рампи покрай отвора за колелото Z=14
-            for (side = [-1, 1])
-                mirror([side > 0 ? 1 : 0, 0, 0])
-                    floor_extension_left(total_len);
+            // Отрязване наравно с X = +-29.90 mm, за да не опират ушите в колоните на крилата (x_step = +-29.95)
+            translate([-total_len / 2, -(ear_y + mount_boss_d), center_bottom_z - 1])
+                cube([total_len, 2 * (ear_y + mount_boss_d), center_base_h + 2]);
         }
 
-        // 2. ИЗРЯЗВАНИЯ И ОТВОРИ (НЕГАТИВ)
-
-        // А) Канали и M3 отвори ф2.65 mm за двете големи лагерни стойки на диференциала
+        // А) Канали за 2x MR128 стойки и проходни отвори ф3.4 mm (болтовете M3 завинтват чак в крилата!)
         for (side = [-1, 1]) {
-            translate([side * (stand_inner_gap / 2 + total_boss_w / 2), 0, center_raise + stand_base_h / 2])
-                cube([total_boss_w + 2 * db_slot_clr, db_tab_w + 2 * db_slot_clr, stand_base_h + 2], center = true);
+            translate([side * (stand_inner_gap / 2 + total_boss_w / 2), 0, center_bottom_z + center_base_h / 2])
+                cube([total_boss_w + 2 * db_slot_clr, db_tab_w + 2 * db_slot_clr, center_base_h + 2], center = true);
 
             for (sy = [-1, 1])
-                translate([side * (stand_inner_gap / 2 + total_boss_w / 2), sy * db_wing_hole_y, center_raise])
-                    m3_tapped_hole(db_tap_d, stand_base_h);
+                translate([side * (stand_inner_gap / 2 + total_boss_w / 2), sy * db_wing_hole_y, center_bottom_z - 1])
+                    cylinder(d = db_wing_hole_d, h = center_base_h + 2);
         }
 
-        // Б) Отвори в удълженията (правоъгълен канал + ф2.65 за стойката MR128, отвор за пантата, отвори ф2.65 за скобата)
-        for (side = [-1, 1])
-            mirror([side > 0 ? 1 : 0, 0, 0])
-                floor_extension_holes_left();
-
-        // В) 4 отвора ф2.65 mm в ушите за нарязване на резба M3
+        // Б) 4 отвора ф2.65 mm в ушите за нарязване на резба M3
         for (side_x = [-1, 1], side_y = [-1, 1]) {
             translate([
                 side_x * (stand_inner_gap / 2 + total_boss_w / 2),
                 side_y * ear_y,
-                center_raise
+                center_bottom_z
             ])
-            m3_tapped_hole(mount_hole_d, stand_base_h);
+            m3_tapped_hole(mount_hole_d, center_base_h);
         }
 
-        // Г) Триъгълни проходни отвори (олекотяване) в повдигнатия център под диференциала
-        //    (при rib_through = false - само глухи джобове в последния rib_depth от горната страна)
-        pocket_h = rib_through ? stand_base_h : rib_depth;
-        translate([0, 0, center_raise + stand_base_h - pocket_h - (rib_through ? 0.1 : 0)])
+        // В) Триъгълни олекотяващи джобове под диференциала (крайните пръти са 3.4 mm)
+        pocket_h = rib_through ? center_base_h : rib_depth;
+        translate([0, 0, center_deck_top - pocket_h - (rib_through ? 0.1 : 0)])
             linear_extrude(height = pocket_h + (rib_through ? 0.2 : 0.1))
                 triangular_floor_pockets();
     }
 }
 
-// ============================================================================
-// УДЪЛЖЕНИЕ НА ПОДА ДО ШЕНКЕЛА (лявата страна, x < 0; дясната е огледална)
-// ============================================================================
+module stand_center_plate_print() {
+    translate([0, 0, -center_bottom_z])
+        stand_center_plate();
+}
 
-module floor_extension_left(total_len) {
-    K = kingpin_from_center;
-    ramp_x_top = total_len / 2;                // 29.9 mm (край на повдигнатия център)
-    ramp_x_bot = ramp_x_top + center_raise;    // 36.4 mm (начало на ниския под)
+// Предно ляво крило (плоско отдолу на Z = 0, със стъпало под центъра и ребра до Z = 9.50 mm)
+module front_wing_left() {
+    total_len   = stand_inner_gap + 2 * total_boss_w; // 59.8 mm
+    K           = kingpin_from_center;
+    x_step      = -(total_len / 2 + wing_step_clr);    // -29.95 mm (опорен праг към централната плоча)
+    x_step_out  = x_step - wing_step_w;                // -32.45 mm
+    x_ramp_bot  = -(total_len / 2 + center_raise + 1.0); // -37.40 mm (+1.05 mm преди wb_x0 = -38.45)
+    x_pad_in    = -wing_pad_x_in;                      // -20.90 mm
+    pad_w_y     = stand_depth / 2 - wing_pad_inner_y;  // 6.50 mm
 
-    // А) Нисък под с пълна ширина (Z = 0..stand_base_h) от ramp_x_bot до 3.0 mm преди оста на завиване
-    hull()
-        for (x = [-(ramp_x_bot + corner_r), -(K - ext_floor_end - corner_r)], dy = [-1, 1])
-            translate([x, dy * (ext_floor_w / 2 - corner_r), 0])
-                cylinder(r = corner_r, h = stand_base_h);
-    // Право завършване към рампите при x = -ramp_x_bot
-    translate([-(ramp_x_bot + corner_r), -ext_floor_w / 2, 0])
-        cube([corner_r, ext_floor_w, stand_base_h]);
+    color("CornflowerBlue")
+    difference() {
+        union() {
+            // А) Нисък под с пълна ширина (Z = 0..stand_base_h) от x_ramp_bot до 3.0 mm преди пантата
+            hull()
+                for (x = [x_ramp_bot, -(K - ext_floor_end - corner_r)], dy = [-1, 1])
+                    translate([x, dy * (ext_floor_w / 2 - corner_r), 0])
+                        cylinder(r = corner_r, h = stand_base_h);
+            translate([x_ramp_bot - 0.1, -ext_floor_w / 2, 0])
+                cube([corner_r + 0.1, ext_floor_w, stand_base_h]);
 
-    // Б) Език под долното ухо на шенкела (горната му повърхност е 12.0 mm под оста на колелото)
-    hull() {
-        translate([-K, 0, 0])
-            cylinder(r = tongue_r, h = stand_base_h);
-        translate([-(K - ext_floor_end - 2), -tongue_w / 2, 0])
-            cube([2, tongue_w, stand_base_h]);
-    }
+            // Б) Език под долното ухо на шенкела
+            hull() {
+                translate([-K, 0, 0])
+                    cylinder(r = tongue_r, h = stand_base_h);
+                translate([-(K - ext_floor_end - 2), -tongue_w / 2, 0])
+                    cube([2, tongue_w, stand_base_h]);
+            }
 
-    // В) Площадка за стъпалото на скобата на горната панта (+Y)
-    hull()
-        for (a = [br_foot_x[0] + 1, br_foot_x[1] - 1], y = [br_y0 + 1, br_y0 + br_t - 1])
-            translate([-K + a, y, 0])
-                cylinder(r = 2, h = stand_base_h);
+            // В) Площадка за стъпалото на скобата на горната панта (+Y)
+            hull()
+                for (a = [br_foot_x[0] + 1, br_foot_x[1] - 1], y = [br_y0 + 1, br_y0 + br_t - 1])
+                    translate([-K + a, y, 0])
+                        cylinder(r = 2, h = stand_base_h);
 
-    // Г) Две наклонени (~41°) странични рампи покрай отвора за колелото Z=14
-    //    (|Y| > 10.2 mm: заобикалят зъбите на Z=14 при |Y| <= 9.6 mm; +Y рампата спира на 12.8 mm до скобата)
-    for (r = [[-ext_floor_w / 2, ext_floor_w / 2 - 10.2], [10.2, br_y0 - 0.2 - 10.2]])
-        hull() {
-            translate([-ramp_x_top, r[0], center_raise])
-                cube([1.0, r[1], stand_base_h]);
-            translate([-(ramp_x_bot + 1.0), r[0], 0])
-                cube([1.0, r[1], stand_base_h]);
+            // Г) Две плътни отдолу странични колони покрай Z=14 до Z = wing_col_top_z (12.50 mm -> +3 mm нагоре до основата на MR128 стойката)
+            for (r = [[-ext_floor_w / 2, ext_floor_w / 2 - 10.2], [10.2, br_y0 - 0.2 - 10.2]])
+                translate([0, r[0], 0])
+                rotate([-90, 0, 0])
+                linear_extrude(height = r[1])
+                    polygon([
+                        [x_ramp_bot, 0],
+                        [x_step,     0],
+                        [x_step,     -wing_col_top_z],
+                        [x_step_out, -wing_col_top_z],
+                        [x_ramp_bot, -stand_base_h]
+                    ]);
+
+            // Изравняване на предната +Y колона до Y = +14.0 mm при контактното лице x_step_out..x_step (+0.465 mm преди скобата)
+            translate([x_step_out, br_y0 - 0.2 - 0.05, 0])
+                cube([x_step - x_step_out, stand_depth / 2 - (br_y0 - 0.2 - 0.05), wing_col_top_z]);
+
+            // Д) Две вътрешни опорни стъпала под централната плоча (Z = 0..center_bottom_z = 5.50 mm)
+            for (y0 = [-stand_depth / 2, wing_pad_inner_y])
+                translate([x_step, y0, 0])
+                    cube([x_pad_in - x_step, pad_w_y, center_bottom_z]);
         }
+
+        // Отвори в ниския под (MR128 стойка, панта ф3, скоба M3)
+        floor_extension_holes_left();
+
+        // 2x отвора ф2.65 mm за резба M3 в опорните стъпала (навити под болтовете на MR128 стойката)
+        for (sy = [-1, 1])
+            translate([-(stand_inner_gap / 2 + total_boss_w / 2), sy * db_wing_hole_y, 0])
+                m3_tapped_hole(db_tap_d, center_bottom_z);
+    }
+}
+
+module front_wing_right() {
+    mirror([1, 0, 0])
+        front_wing_left();
+}
+
+module front_stand_3pc_print() {
+    stand_center_plate_print();
+    translate([-11, 0, 0]) front_wing_left();
+    translate([ 11, 0, 0]) front_wing_right();
 }
 
 module floor_extension_holes_left() {
@@ -616,8 +681,8 @@ module m3_tapped_hole(hole_d, h) {
 // ============================================================================
 
 module triangular_floor_pockets() {
-    bay_x = stand_inner_gap - 2 * rib_wall;
-    bay_y = stand_depth - 2 * rib_wall;
+    bay_x = stand_inner_gap - 2 * center_frame_wall;
+    bay_y = stand_depth - 2 * center_frame_wall;
     cells = 3; 
     cell_w = bay_x / cells;
 
