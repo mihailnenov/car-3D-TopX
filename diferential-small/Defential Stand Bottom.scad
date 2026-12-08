@@ -142,7 +142,16 @@ function stand_param(key) =
         ["stand_base_h", stand_base_h], ["floor_below_wheel_axis", floor_below_wheel_axis],
         ["wheel_axis_drop", wheel_axis_drop], ["kingpin_from_center", kingpin_from_center],
         ["wheel_gear_outer_d", wheel_gear_outer_d], ["wg_shoulder_h", wg_shoulder_h],
-        ["kp_pin_d", kp_pin_d], ["kp_pin_len", kp_pin_len], ["kp_pin_depth", kp_pin_depth]
+        ["kp_pin_d", kp_pin_d], ["kp_pin_len", kp_pin_len], ["kp_pin_depth", kp_pin_depth],
+        ["stand_depth", stand_depth], ["center_raise", center_raise],
+        ["total_boss_w", total_boss_w], ["wb_x0", wb_x0], ["wb_total_w", wb_total_w],
+        ["corner_r", corner_r], ["ear_ext", ear_ext],
+        ["mount_boss_d", mount_boss_d], ["mount_hole_d", mount_hole_d],
+        ["db_tab_w", db_tab_w], ["db_slot_clr", db_slot_clr],
+        ["db_wing_hole_y", db_wing_hole_y], ["db_tap_d", db_tap_d],
+        ["wb_tab_w", wb_tab_w], ["wb_slot_clr", wb_slot_clr],
+        ["wb_wing_hole_y", wb_wing_hole_y], ["wb_tap_d", wb_tap_d],
+        ["wheel_axis_z", wheel_axis_z]
     ], i = search([key], t)[0])
     assert(is_num(i), str("stand_param: непознат ключ ", key))
     t[i][1];

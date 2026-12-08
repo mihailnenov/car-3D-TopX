@@ -1,0 +1,34 @@
+# Hidden folders (.build123d/, .venv/, .vscode/, .idea/, etc.)
+.*/
+
+# Build / export directories
+build/
+out/
+dist/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Generated 3D / CAD / slicer outputs
+*.stl
+*.step
+*.stp
+*.3mf
+*.amf
+*.brep
+*.obj
+*.off
+*.dxf
+*.gcode
+*.csg
+*.scad.bak
+
+# OS / editor temp files
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
