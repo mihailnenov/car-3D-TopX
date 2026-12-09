@@ -126,7 +126,8 @@ module front_ground_plane() {
 // Световни координати: центърът на диференциала е на X = 0, Y = 0, Z = diff_axis_h,
 // земята е на Z = 0, пиньонът сочи към +Y.
 module front_axle_assembly(cutaway = false, exploded = false, steer = 0,
-                           show_stand_opt = true, show_wheels_opt = true) {
+                           show_stand_opt = true, show_wheels_opt = true,
+                           show_pinion_opt = true) {
     translate([-carrier_gap / 2, 0, diff_axis_h])
     rotate([0, 90, 0])
         front_axle_assembly_local(
@@ -134,21 +135,23 @@ module front_axle_assembly(cutaway = false, exploded = false, steer = 0,
             exploded        = exploded,
             steer           = steer,
             show_stand_opt  = show_stand_opt,
-            show_wheels_opt = show_wheels_opt
+            show_wheels_opt = show_wheels_opt,
+            show_pinion_opt = show_pinion_opt
         );
 }
 
 // Локални координати (съвпадат с differential_unit_local):
 // +X = надолу (към земята), +Z = по оста на моста (0 .. carrier_gap), +Y = към пиньона.
 module front_axle_assembly_local(cutaway = false, exploded = false, steer = 0,
-                                 show_stand_opt = true, show_wheels_opt = true) {
+                                 show_stand_opt = true, show_wheels_opt = true,
+                                 show_pinion_opt = true) {
     difference() {
         union() {
-            // 1. САМИЯТ ДИФЕРЕНЦИАЛ (касета + полуоски + дистанционер + ос + пиньон Z=12 + колела Z=10)
+            // 1. САМИЯТ ДИФЕРЕНЦИАЛ (касета + полуоски + дистанционер + ос + пиньон Z=16 + колела Z=10)
             differential_unit_local(
                 cutaway              = false,
                 exploded             = exploded,
-                show_pinion          = true,
+                show_pinion          = show_pinion_opt,
                 show_final_drive_z10 = true
             );
 

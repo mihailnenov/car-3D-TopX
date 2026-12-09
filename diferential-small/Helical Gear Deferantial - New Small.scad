@@ -79,7 +79,7 @@ sun_m_phase    = wrap_angle(tooth_pitch / 2 - carrier_param("planet_phase_L")
                             - helix_rate * (carrier_gap - pin_step_h - (side_gap + sun_total_w)), tooth_pitch);
 
 /* [Задвижващ ШЕВРОНЕН ПИНЬОН (зацепен за левия фланец)] */
-pinion_z        = 12;
+pinion_z        = 16;
 pinion_x        = 0.00;
 pinion_w        = 6.0;
 pinion_hub_d    = 11.0;
@@ -88,7 +88,7 @@ pinion_bore_d   = 5.05;
 pinion_flat_t   = 4.05;
 pinion_angle    = 90;    // Позиция около диференциала: 0° = отгоре, +90° = към +Y
 
-// Междуосово разстояние пиньон - фланец Z=27 (23.45 mm)
+// Междуосово разстояние пиньон - фланец Z=27 (25.85 mm за Z=16)
 a_drive = ring_m * ((ring_z + pinion_z) / 2 + (ring_x + pinion_x) * 0.85) + 0.05;
 
 /* [Параметри за крайната предавка Z=10 на квадрата на полуоската] */

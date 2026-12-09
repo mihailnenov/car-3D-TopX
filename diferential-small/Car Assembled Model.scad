@@ -55,7 +55,8 @@ module car_4x4_assembly(cutaway = false, exploded = false) {
                     exploded        = exploded,
                     steer           = steer_deg,
                     show_stand_opt  = show_stand,
-                    show_wheels_opt = show_wheels
+                    show_wheels_opt = show_wheels,
+                    show_pinion_opt = false
                 );
 
             if (show_stand)
@@ -69,7 +70,8 @@ module car_4x4_assembly(cutaway = false, exploded = false) {
                     cutaway         = false,
                     exploded        = exploded,
                     show_stand_opt  = show_stand,
-                    show_wheels_opt = show_wheels
+                    show_wheels_opt = show_wheels,
+                    show_pinion_opt = false
                 );
 
             if (show_stand)

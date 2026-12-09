@@ -391,27 +391,30 @@ module rear_drive_shaft() {
 // Световни координати: центърът на диференциала е на X = 0, Y = 0, Z = rear_diff_axis_h,
 // земята е на Z = 0, пиньонът сочи към +Y. (В Car Assembled Model.scad се завърта на 180° около Z.)
 module rear_axle_assembly(cutaway = false, exploded = false,
-                          show_stand_opt = true, show_wheels_opt = true) {
+                          show_stand_opt = true, show_wheels_opt = true,
+                          show_pinion_opt = true) {
     translate([-rear_carrier_gap / 2, 0, rear_diff_axis_h])
     rotate([0, 90, 0])
         rear_axle_assembly_local(
             cutaway         = cutaway,
             exploded        = exploded,
             show_stand_opt  = show_stand_opt,
-            show_wheels_opt = show_wheels_opt
+            show_wheels_opt = show_wheels_opt,
+            show_pinion_opt = show_pinion_opt
         );
 }
 
 // Локални координати (+X = надолу, +Z = 0 .. carrier_gap, +Y = пиньон).
 module rear_axle_assembly_local(cutaway = false, exploded = false,
-                                show_stand_opt = true, show_wheels_opt = true) {
+                                show_stand_opt = true, show_wheels_opt = true,
+                                show_pinion_opt = true) {
     difference() {
         union() {
-            // 1. САМИЯТ ДИФЕРЕНЦИАЛ (касета + полуоски + дистанционер + ос + пиньон Z=12 + колела Z=10)
+            // 1. САМИЯТ ДИФЕРЕНЦИАЛ (касета + полуоски + дистанционер + ос + пиньон Z=16 + колела Z=10)
             differential_unit_local(
                 cutaway              = false,
                 exploded             = exploded,
-                show_pinion          = true,
+                show_pinion          = show_pinion_opt,
                 show_final_drive_z10 = true
             );
 
