@@ -210,9 +210,7 @@ module rear_wing_left() {
             }
 
             // В) Две вътрешни опорни стъпала под централната плоча (Z = 0..center_bottom_z = 5.50 mm)
-            for (y0 = [-stand_depth / 2, wing_pad_inner_y])
-                translate([x_step, y0, 0])
-                    cube([x_pad_in - x_step, pad_w_y, center_bottom_z]);
+            wing_support_pads();
         }
 
         // Отвори в ниския под (MR128 стойка + външна стойка 2x 6700)

@@ -132,6 +132,8 @@ wing_step_w       = 2.50;              // Ширина на горния опо�
 center_base_h     = stand_base_h + 1.0; // 4.0 mm дебелина на централната плоча (+1 mm спрямо 3.0 mm)
 center_deck_top   = center_raise + stand_base_h; // 9.50 mm непроменена горна равнина
 center_bottom_z   = center_deck_top - center_base_h; // 5.50 mm долна равнина на централната плоча
+pad_corner_r      = 1.5;               // Заобляне на вертикалните ръбове на стъпалата (план)
+pad_fillet_r      = 2.5;               // Радиус на заоблението корен на стъпалото -> колона (по Y)
 center_frame_wall = rib_wall + 1.0;    // 3.4 mm ширина на крайните пръти/рамка (+1 mm спрямо 2.4 mm)
 wing_col_top_z    = center_deck_top + db_wing_h; // 12.50 mm (+3 mm до горния ръб на основата на MR128 стойката)
 
@@ -344,9 +346,7 @@ module front_wing_left() {
                 cube([x_step - x_step_out, stand_depth / 2 - (br_y0 - 0.2 - 0.05), wing_col_top_z]);
 
             // Д) Две вътрешни опорни стъпала под централната плоча (Z = 0..center_bottom_z = 5.50 mm)
-            for (y0 = [-stand_depth / 2, wing_pad_inner_y])
-                translate([x_step, y0, 0])
-                    cube([x_pad_in - x_step, pad_w_y, center_bottom_z]);
+            wing_support_pads();
         }
 
         // Отвори в ниския под (MR128 стойка, панта ф3, скоба M3)
@@ -357,6 +357,99 @@ module front_wing_left() {
             translate([-(stand_inner_gap / 2 + total_boss_w / 2), sy * db_wing_hole_y, 0])
                 m3_tapped_hole(db_tap_d, center_bottom_z);
     }
+}
+
+// Профил в равнината X-Z, изтеглен по Y от y0 до y1 (за пресичане с други тела)
+module xz_extrude(y0, y1) {
+    rotate([90, 0, 0])
+        translate([0, 0, -y1])
+            linear_extrude(height = y1 - y0)
+                children();
+}
+
+// Двете опорни стъпала на крилото (под централната плоча, Z = 0..center_bottom_z = 5.50 mm),
+// симетрични по Y. Подсилени срещу чупене и БЕЗ странични процепи/прагове:
+//   - коренът на стъпалото е удължен чак до пода (X = x_ramp_bot) и покрива цялата му ширина,
+//     а не само 2.6..3.8 mm колона -> няма "висяща конзола" с остър вътрешен ъгъл;
+//   - външната стена на стъпалото е на Y = +-14.0 mm, ПЛОСКА с пода и колоната (без ръб и без заобляне до колоната).
+//     Изключение е само +Y страна под стъпалото на скобата на пантата (Y > 12.8 mm е заето при X < -32.45 mm);
+//   - предната (към колелото) стена на корена е В ЕДНА РАВНИНА с наклона на колоната (един и същ наклон);
+//   - заоблени са само свободните краища на стъпалото (pad_corner_r) и вътрешният радиус
+//     pad_fillet_r между корена и лицето на колоната (Y = 10.2).
+// Използва се и от "Rear Axle Stand.scad" (еднакви крила).
+module wing_support_pads() {
+    total_len  = stand_inner_gap + 2 * total_boss_w;
+    x_step     = -(total_len / 2 + wing_step_clr);
+    x_step_out = x_step - wing_step_w;
+    x_ramp_bot = -(total_len / 2 + center_raise + 1.0);
+    x_pad_in   = -wing_pad_x_in;
+    y_in       = wing_pad_inner_y;     // 7.5 mm (0.4 mm хлабина до канала на шипа)
+    y_out      = stand_depth / 2;      // 14.0 mm
+    y_root_out = br_y0 - 0.2;          // 12.8 mm (0.2 mm хлабина до стъпалото на скобата на пантата, само +Y)
+    y_col      = 10.2;                 // вътрешно лице на колоната (зъбите на Z=14 са при |Y| <= 9.6 mm)
+    r          = pad_corner_r;
+
+    // Наклонът на колоната (X-Z): от (x_ramp_bot, stand_base_h) до (x_step_out, wing_col_top_z)
+    slope_dx   = x_step_out - x_ramp_bot;
+    slope_dz   = wing_col_top_z - stand_base_h;
+    // Къде този наклон достига горната равнина на стъпалото (Z = center_bottom_z)
+    x_slope_top = x_ramp_bot + (center_bottom_z - stand_base_h) * slope_dx / slope_dz;
+
+    for (m = [0, 1])
+        mirror([0, m, 0]) {
+            // На +Y (m = 0) коренът спира на 12.8 mm (скобата), на -Y стената е плоска до 14.0 mm
+            y_root = (m == 0) ? y_root_out : y_out;
+
+            // 1) Стъпало + разширен корен
+            intersection() {
+                linear_extrude(height = center_bottom_z)
+                    union() {
+                        // Корен: заоблен само вътрешният преден ъгъл (Y = y_in), външната стена е плоска
+                        hull() {
+                            translate([x_ramp_bot + r, y_in + r]) circle(r = r, $fn = 48);
+                            translate([x_ramp_bot, y_root - 0.01]) square([r, 0.01]);
+                            translate([x_step + 0.5, y_in]) square([0.01, y_root - y_in]);
+                        }
+                        // Стъпало: плоско към колоната (X = x_step), заоблени само двата свободни ъгъла към центъра
+                        hull() {
+                            translate([x_step, y_in]) square([0.01, y_out - y_in]);
+                            for (yy = [y_in + r, y_out - r])
+                                translate([x_pad_in - r, yy]) circle(r = r, $fn = 48);
+                        }
+                    }
+                // Профил X-Z: предната стена следва наклона на колоната
+                xz_extrude(y_in - 1, y_out + 1)
+                    polygon([
+                        [x_ramp_bot,  -1],
+                        [x_pad_in,    -1],
+                        [x_pad_in,    center_bottom_z],
+                        [x_slope_top, center_bottom_z],
+                        [x_ramp_bot,  stand_base_h]
+                    ]);
+            }
+
+            // 2) Вътрешен радиус (галтел) между горната равнина на корена и лицето на колоната Y = y_col
+            //    (следва наклона на колоната; не засяга плочата, която започва от X = -29.90 mm)
+            intersection() {
+                translate([x_slope_top, 0, 0])
+                    rotate([90, 0, 90])
+                        linear_extrude(height = x_step - x_slope_top + 0.01)
+                            difference() {
+                                translate([y_col - pad_fillet_r, center_bottom_z - 0.1])
+                                    square([pad_fillet_r + 0.01, pad_fillet_r + 0.1]);
+                                translate([y_col - pad_fillet_r, center_bottom_z + pad_fillet_r])
+                                    circle(r = pad_fillet_r, $fn = 60);
+                            }
+                xz_extrude(y_col - pad_fillet_r - 1, y_col + 1)
+                    polygon([
+                        [x_ramp_bot, 0],
+                        [x_step,     0],
+                        [x_step,     wing_col_top_z],
+                        [x_step_out, wing_col_top_z],
+                        [x_ramp_bot, stand_base_h]
+                    ]);
+            }
+        }
 }
 
 module front_wing_right() {
