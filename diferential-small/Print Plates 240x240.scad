@@ -6,6 +6,8 @@
 //   - Flanges + Planet Gears.scad                 -> фланци Z=27, сателитни оси
 //   - Helical Gear Deferantial - New Small.scad   -> пиньон Z=12, колело Z=10
 //   - ../wheel-and-transmission/Single Dogbone Shaft.scad -> колело Z=14 с главина MR128 + полуоска-кучешка кост
+//   - ../wheel-and-transmission/Wheel Drum.scad           -> барабан / джанта (20 mm)
+//   - ../wheel-and-transmission/Wheel Axle with Integrated Drive Cup.scad -> главина с чашка
 //   - Defential Stand Bottom.scad                 -> шаси/стойка, лагерни стойки, полукапаци, скоби
 //
 // Изгледи (plate_view):
@@ -16,11 +18,15 @@
 //        2x полукапаци/скоби 2x MR128, 2x малки лагерни стойки MR128,
 //        1x скоба на горната панта L, 1x скоба на горната панта R)
 //   3 = Плоча 3 (6 бр.): Само сателитните оси (40 mm, стъпка 20 mm за Brim)
+//   4 = Плоча 4 (10 бр.): Преден мост — 2x колела Z=14 (dogbone), 2x полуоски-кучешки кости,
+//       2x барабани, 2x главини с чашки, 2x малки лагерни стойки MR128 (преди полуоските)
 // ============================================================================
 
 use <Flanges + Planet Gears.scad>
 use <Helical Gear Deferantial - New Small.scad>
 use <../wheel-and-transmission/Single Dogbone Shaft.scad>
+use <../wheel-and-transmission/Wheel Drum.scad>
+use <../wheel-and-transmission/Wheel Axle with Integrated Drive Cup.scad>
 use <Defential Stand Bottom.scad>
 
 $fn = 120;
@@ -29,7 +35,8 @@ $fn = 120;
 // 1 = Фланци (2) + Външни зъбни колела (5) + Полуоски-кучешки кости (2)
 // 2 = Всички стойки и скоби (шаси + лагерни стойки + полукапаци + скоби L/R)
 // 3 = Само сателитните оси (6 бр.)
-plate_view = 3; // [1:Плоча 1 - Фланци, външни колела и полуоски, 2:Плоча 2 - Всички стойки и скоби, 3:Плоча 3 - Само сателитните оси (6 бр.)]
+// 4 = Преден мост: 2x Z=14 + 2x полуоски (dogbone) + 2x барабани + 2x главини с чашки + 2x стойки MR128
+plate_view = 4; // [1:Плоча 1 - Фланци, външни колела и полуоски, 2:Плоча 2 - Всички стойки и скоби, 3:Плоча 3 - Само сателитните оси (6 бр.), 4:Плоча 4 - Преден мост (Z=14, полуоски, барабани, чашки, стойки MR128)]
 
 /* [Опции на плочата] */
 bed_size_x           = 240;   // Размер на плочата по X [mm]
@@ -57,6 +64,8 @@ else if (plate_view == 2)
     plate_2_stands_and_brackets();
 else if (plate_view == 3)
     plate_3_planet_pins();
+else if (plate_view == 4)
+    plate_4_front_wheels_and_knuckles();
 
 
 // ============================================================================
@@ -149,6 +158,43 @@ module plate_3_planet_pins() {
     for (i = [0 : 5])
         translate([(i - 2.5) * 20, 0, 0])
             cantilever_planet_pin();
+}
+
+
+// ============================================================================
+// ПЛОЧА 4: ПРЕДЕН МОСТ — 2x Z=14 + 2x ПОЛУОСКИ + 2x БАРАБАНИ + 2x ЧАШКИ + 2x СТОЙКИ MR128 (10 бр.)
+// Габарит на подредбата: ~119 x 113 mm (Z = 0..36 mm) — 100% без подпори, в 240x240 mm
+// ============================================================================
+
+module plate_4_front_wheels_and_knuckles() {
+    // Ред 1 (горе, Y = +42): 2x Барабани / джанти (OD 30.0 mm, Z = 0..20.0 mm, дъното на Z = 0)
+    color("DimGray")
+    for (sx = [-1, 1])
+        translate([sx * 22, 42, 0])
+            wheel_drum_symmetrical();
+
+    // Ред 2 (Y = +6): 2x Главини с чашки (OD 22.0 mm, Z = 0..36.0 mm) + 2x Колела Z=14 (OD 19.2 mm, Z = 0..11.4 mm)
+    for (sx = [-1, 1])
+        translate([sx * 19, 6, 0])
+            exact_wheel_hub_conical();
+
+    color("Orchid")
+    for (sx = [-1, 1])
+        translate([sx * 50, 6, fd_w])
+        rotate([180, 0, 0])
+            wheel_gear();
+
+    // Ред 3 (Y = -28): 2x Малки лагерни стойки за MR128 преди полуоските (22.9 x 25.6 mm, Z = 0..6.5 mm)
+    // Локално X = [-8.0, +14.9] (център +3.45 mm), легнали на плоската външна страна
+    for (sx = [-1, 1])
+        translate([sx * 22 - 3.45, -28, 0])
+            wheel_bearing_block_print();
+
+    // Ред 4 (долу, Y = -53): 2x Полуоски-кучешки кости (30.3 x 5.8 mm, Z = 0..4.9 mm, легнали на плоската страна)
+    dogbone_mid_x = (dogbone_len - dogbone_ball / 2) / 2;
+    for (sx = [-1, 1])
+        translate([sx * 22 - dogbone_mid_x, -53, dogbone_z])
+            single_dogbone_shaft_printable();
 }
 
 

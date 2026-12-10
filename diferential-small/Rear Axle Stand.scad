@@ -17,7 +17,7 @@ use <../wheel-and-transmission/Single Dogbone Shaft.scad>
 use <../wheel-and-transmission/Wheel Axle with Integrated Drive Cup.scad>
 use <../wheel-and-transmission/Wheel Drum.scad>
 
-$fn = 90;
+$fn = 120;
 
 /* [Избор на изглед] */
 // 0 = Сглобена 3-делна задна стойка/шаси (централна плоча + 2 задни крила)
@@ -29,6 +29,8 @@ $fn = 90;
 // 6 = Само споделената централна плоча (плоска Z=0..4.0 mm, БЕЗ подпори)
 // 7 = Само задно крило (плоско на Z=0, БЕЗ подпори — принтират се 2 еднакви броя)
 // 8 = 3-те части на задната стойка наредени за печат (Z=0, БЕЗ подпори)
+// 9 = Задна голяма лагерна стойка 2x MR128 (резба отдолу, за печат, 2 еднакви броя)
+// 10 = Задна малка лагерна стойка MR128 за Z=14 (резба отдолу, за печат, 2 еднакви броя)
 rear_view   = 5;
 show_stand  = true;   // true = показва стойката и лагерните стойки в rear_view = 5
 show_wheels = true;   // true = показва правите полуоски, главините и колелата в rear_view = 5
@@ -76,11 +78,18 @@ rb_x_center        = kingpin_from_center; // 57.915 mm (център на 8.0 mm
 rb_tab_w           = 14.0;  // Ширина на правоъгълния шип в канала на стойката
 rb_tab_bottom_clr  = 0.10;  // 0.1 mm над Z = 0
 rb_slot_clr        = 0.10;  // Хлабина по стените на канала
-rb_wing_h          = 3.0;   // Дебелина на крилцата (Z = 3.0..6.0)
+rb_wing_h          = 5.0;   // Дебелина на крилцата (Z = 3.0..8.0 mm — за здрава резба M3 отдолу, болт M3x8)
 rb_wing_half_y     = 13.5;  // Полуширина на крилцата по Y
 rb_wing_hole_y     = 10.5;  // Междуосие на болтовете M3: ±10.5 mm
-rb_wing_hole_d     = 3.4;   // Проходен отвор ф3.4 mm в крилцата
-rb_tap_d           = 2.65;  // Отвор ф2.65 mm за резба M3 в стойката
+rb_wing_hole_d     = 3.4;   // Проходен отвор ф3.4 mm в задното крило (със скрита фаска отдолу Z = 0)
+rb_tap_d           = 2.65;  // Отвор ф2.65 mm за резба M3 в крилцата на стойката (влиза отдолу)
+
+/* [Локални задни стойки MR128 / 2x MR128 с винтове отдолу нагоре (от Z = 0)] */
+rear_db_wing_h     = 5.5;   // Дебелина на долните крила на 2x MR128 (Z = 9.5..15.0 mm -> резба 5.5 mm, болт M3x14 / M3x16)
+rear_wb_wing_h     = 5.0;   // Дебелина на крилцата на MR128 за Z=14 (Z = 3.0..8.0 mm -> резба 5.0 mm, болт M3x8)
+rear_m3_cs_top_d   = 5.4;   // Горен диаметър на скритата фаска M3 при Z = 0
+rear_m3_cs_depth   = 1.65;  // Дълбочина на скритата фаска M3
+rear_m3_tap_chamf  = 0.4;   // Водеща фаска 0.4 mm x 45° отдолу на отворите за резба M3
 
 /* [Задна главина (без чашка) и права полуоска] */
 hub_cup_len        = hub_param("cup_len");   // 8.0 mm (лагерна шийка 2x 6700)
@@ -145,8 +154,8 @@ if (rear_view == 2) rear_wheel_hub();
 if (rear_view == 3) translate([0, 0, flat_z]) rear_drive_shaft();
 if (rear_view == 4) {
     rear_u_stand();
-    chassis_wheel_bearing_blocks();
-    chassis_diff_bearing_blocks();
+    chassis_rear_wheel_bearing_blocks();
+    chassis_rear_diff_bearing_blocks();
     chassis_diff_bearing_caps();
     chassis_rear_outer_bearing_blocks();
 }
@@ -161,6 +170,8 @@ if (rear_view == 5) {
 if (rear_view == 6) stand_center_plate_print();
 if (rear_view == 7) rear_wing_left();
 if (rear_view == 8) rear_stand_3pc_print();
+if (rear_view == 9) rear_diff_bearing_block_print();
+if (rear_view == 10) rear_wheel_bearing_block_print();
 
 
 // ============================================================================
@@ -216,10 +227,10 @@ module rear_wing_left() {
         // Отвори в ниския под (MR128 стойка + външна стойка 2x 6700)
         rear_floor_holes_left();
 
-        // 2x отвора ф2.65 mm за резба M3 в опорните стъпала
+        // 2x проходни отвора ф3.4 mm със скрита фаска отдолу (Z = 0) за болтовете M3x14/M3x16 към 2x MR128 стойката
         for (sy = [-1, 1])
             translate([-(stand_inner_gap / 2 + total_boss_w / 2), sy * db_wing_hole_y, 0])
-                m3_tapped_hole(db_tap_d, center_bottom_z);
+                rear_m3_bottom_countersunk_hole(rb_wing_hole_d, center_bottom_z);
     }
 }
 
@@ -235,20 +246,39 @@ module rear_stand_3pc_print() {
 }
 
 module rear_floor_holes_left() {
-    // 1. Малка лагерна стойка MR128 (колело Z=14)
+    // 1. Малка лагерна стойка MR128 (колело Z=14) — болтове M3x8 отдолу нагоре (скрита фаска при Z = 0)
     translate([-(wb_x0 + wb_total_w / 2), 0, stand_base_h / 2])
         cube([wb_total_w + 2 * wb_slot_clr, wb_tab_w + 2 * wb_slot_clr, stand_base_h + 2], center = true);
     for (sy = [-1, 1])
         translate([-(wb_x0 + wb_total_w / 2), sy * wb_wing_hole_y, 0])
-            m3_tapped_hole(wb_tap_d, stand_base_h);
+            rear_m3_bottom_countersunk_hole(rb_wing_hole_d, stand_base_h);
 
-    // 2. Външна лагерна стойка 2x 6700 (център на леглото при X = -rb_x_center)
+    // 2. Външна лагерна стойка 2x 6700 (център на леглото при X = -rb_x_center) — болтове M3x8 отдолу нагоре
     rb_block_x_center = rb_x_center - rb_lip_w / 2;
     translate([-rb_block_x_center, 0, stand_base_h / 2])
         cube([rb_total_w + 2 * rb_slot_clr, rb_tab_w + 2 * rb_slot_clr, stand_base_h + 2], center = true);
     for (sy = [-1, 1])
         translate([-rb_block_x_center, sy * rb_wing_hole_y, 0])
-            m3_tapped_hole(rb_tap_d, stand_base_h);
+            rear_m3_bottom_countersunk_hole(rb_wing_hole_d, stand_base_h);
+}
+
+// Проходен отвор (z = 0..h) със скрита фаска ОТДОЛУ (при z = 0) за болт M3, завинтван отдолу нагоре
+module rear_m3_bottom_countersunk_hole(hole_d, h) {
+    eps = 0.05;
+    d_bot_ext = rear_m3_cs_top_d + (rear_m3_cs_top_d - hole_d) * (eps / rear_m3_cs_depth);
+    translate([0, 0, -1])
+        cylinder(d = hole_d, h = h + 2);
+    translate([0, 0, -eps])
+        cylinder(d1 = d_bot_ext, d2 = hole_d, h = rear_m3_cs_depth + eps);
+}
+
+// Отвор за резба M3 (z = 0..h) с водеща фаска 0.4 mm x 45° ОТДОЛУ (при z = 0) за винт отдолу нагоре
+module rear_m3_bottom_tapped_hole(hole_d, h) {
+    eps = 0.05;
+    translate([0, 0, -1])
+        cylinder(d = hole_d, h = h + 1.5);
+    translate([0, 0, -eps])
+        cylinder(d1 = hole_d + 2 * (rear_m3_tap_chamf + eps), d2 = hole_d, h = rear_m3_tap_chamf + eps);
 }
 
 
@@ -288,10 +318,10 @@ module rear_outer_bearing_block() {
             rotate([0, 90, 0])
                 cylinder(d = rb_lip_d, h = rb_lip_w + 0.6);
 
-        // В) 2x проходни отвора ф3.4 mm в крилцата със скрита фаска M3
+        // В) 2x отвора ф2.65 mm в крилцата за резба M3 (болт M3x8 влиза отдолу от Z = 0)
         for (sy = [-1, 1])
             translate([rb_total_w / 2, sy * rb_wing_hole_y, stand_base_h])
-                m3_countersunk_hole(rb_wing_hole_d, rb_wing_h);
+                rear_m3_bottom_tapped_hole(rb_tap_d, rb_wing_h);
     }
 }
 
@@ -306,6 +336,150 @@ module chassis_rear_outer_bearing_blocks() {
         mirror([side > 0 ? 1 : 0, 0, 0])
             translate([-(rb_x_center + rb_brg_w / 2), 0, 0])
                 rear_outer_bearing_block();
+}
+
+// ============================================================================
+// 2Б. ЛОКАЛНИ ЗАДНИ ЛАГЕРНИ СТОЙКИ ЗА 2x MR128 И MR128 (С РЕЗБА M3 ОТДОЛУ)
+// Същите габарити и лагерни легла като в "Defential Stand Bottom.scad",
+// но долните крила са удебелени (5.5 / 5.0 mm) и с резба M3 отдолу нагоре,
+// за да се завинтват свободно с обикновена отвертка от долната страна Z = 0.
+// ============================================================================
+module rear_diff_bearing_block() {
+    boss_od           = 18.0;
+    stand_brg_d       = 12.10;
+    stand_brg_seat_w  = 7.20;
+    stand_lip_w       = 1.80;
+    stand_lip_d       = 10.00;
+    db_tab_bottom_clr = 0.10;
+    db_wing_half_y    = 13.8;
+    db_lower_ear_h    = 5.5;
+    db_cap_half_y     = 14.2;
+    db_cap_hole_y     = 11.2;
+
+    color("RoyalBlue")
+    difference() {
+        rotate([90, 0, 90])
+            linear_extrude(height = total_boss_w)
+                union() {
+                    // Външен контур около 2x MR128 (над Z = stand_center_z се изрязва до полукръг)
+                    translate([0, stand_center_z])
+                        circle(d = boss_od);
+
+                    // Право стъбло до центъра на лагерите + шип в канала на централната плоча
+                    translate([-db_tab_w / 2, center_raise + db_tab_bottom_clr])
+                        square([db_tab_w, stand_center_z - (center_raise + db_tab_bottom_clr)]);
+
+                    // Долни крила за резба M3 отдолу (Z = center_deck_top .. center_deck_top + rear_db_wing_h)
+                    translate([-db_wing_half_y, center_deck_top])
+                        square([2 * db_wing_half_y, rear_db_wing_h]);
+
+                    // Горни ушички за монтиране на полукапака (Z = stand_center_z - db_lower_ear_h .. stand_center_z)
+                    translate([-db_cap_half_y, stand_center_z - db_lower_ear_h])
+                        square([2 * db_cap_half_y, db_lower_ear_h]);
+                }
+
+        // А) Полукръгло легло ф12.10 mm за 2x MR128 (дълбочина 7.20 mm)
+        translate([stand_lip_w, 0, stand_center_z])
+            rotate([0, 90, 0])
+                cylinder(d = stand_brg_d, h = stand_brg_seat_w + 0.5);
+
+        // Лека водеща фаска 0.25 mm на входа на леглото
+        translate([total_boss_w - 0.25, 0, stand_center_z])
+            rotate([0, 90, 0])
+                cylinder(d1 = stand_brg_d, d2 = stand_brg_d + 0.4, h = 0.25 + 0.05);
+
+        // Б) Проходен полукръгъл отвор ф10.0 mm през външния борд
+        translate([-0.5, 0, stand_center_z])
+            rotate([0, 90, 0])
+                cylinder(d = stand_lip_d, h = stand_lip_w + 1.0);
+
+        // В) 2x отвора ф2.65 mm в долните крила за резба M3 (болт M3x14/M3x16 влиза отдолу от Z = 0)
+        for (sy = [-1, 1])
+            translate([total_boss_w / 2, sy * db_wing_hole_y, center_deck_top])
+                rear_m3_bottom_tapped_hole(db_tap_d, rear_db_wing_h);
+
+        // Г) 2x отвора ф2.65 mm в горните ушички за полукапака (болт M3 отгоре)
+        for (sy = [-1, 1])
+            translate([total_boss_w / 2, sy * db_cap_hole_y, stand_center_z - db_lower_ear_h])
+                m3_tapped_hole(db_tap_d, db_lower_ear_h);
+
+        // Д) Срязване над оста (Z = stand_center_z)
+        translate([-1, -boss_od, stand_center_z])
+            cube([total_boss_w + 2, 2 * boss_od, boss_od]);
+    }
+}
+
+module rear_diff_bearing_block_print() {
+    translate([stand_center_z, 0, 0])
+        rotate([0, -90, 0])
+            rear_diff_bearing_block();
+}
+
+module chassis_rear_diff_bearing_blocks() {
+    for (side = [-1, 1])
+        mirror([side > 0 ? 1 : 0, 0, 0])
+            translate([-(stand_inner_gap / 2 + total_boss_w), 0, 0])
+                rear_diff_bearing_block();
+}
+
+module rear_wheel_bearing_block() {
+    wb_brg_d          = 12.10;
+    wb_brg_w          = 3.60;
+    wb_lip_w          = 2.90;
+    wb_lip_d          = 10.00;
+    wb_od             = 16.0;
+    wb_tab_bottom_clr = 0.10;
+    wb_wing_half_y    = 12.8;
+
+    color("DarkCyan")
+    difference() {
+        rotate([90, 0, 90])
+            linear_extrude(height = wb_total_w)
+                union() {
+                    translate([0, wheel_axis_z])
+                        circle(d = wb_od);
+
+                    translate([-wb_tab_w / 2, wb_tab_bottom_clr])
+                        square([wb_tab_w, wheel_axis_z - wb_tab_bottom_clr]);
+
+                    // Крилца за резба M3 отдолу (Z = stand_base_h .. stand_base_h + rear_wb_wing_h)
+                    translate([-wb_wing_half_y, stand_base_h])
+                        square([2 * wb_wing_half_y, rear_wb_wing_h]);
+                }
+
+        // А) Кръгло легло ф12.10 mm за MR128
+        translate([wb_lip_w, 0, wheel_axis_z])
+            rotate([0, 90, 0])
+                cylinder(d = wb_brg_d, h = wb_brg_w + 0.5);
+
+        // Лека водеща фаска 0.25 mm на входа на леглото
+        translate([wb_total_w - 0.25, 0, wheel_axis_z])
+            rotate([0, 90, 0])
+                cylinder(d1 = wb_brg_d, d2 = wb_brg_d + 0.4, h = 0.25 + 0.05);
+
+        // Б) Проходен кръгъл отвор ф10.0 mm през външния борд
+        translate([-0.5, 0, wheel_axis_z])
+            rotate([0, 90, 0])
+                cylinder(d = wb_lip_d, h = wb_lip_w + 1.0);
+
+        // В) 2x отвора ф2.65 mm в крилцата за резба M3 (болт M3x8 влиза отдолу от Z = 0)
+        for (sy = [-1, 1])
+            translate([wb_total_w / 2, sy * wb_wing_hole_y, stand_base_h])
+                rear_m3_bottom_tapped_hole(wb_tap_d, rear_wb_wing_h);
+    }
+}
+
+module rear_wheel_bearing_block_print() {
+    translate([wheel_axis_z, 0, 0])
+        rotate([0, -90, 0])
+            rear_wheel_bearing_block();
+}
+
+module chassis_rear_wheel_bearing_blocks() {
+    for (side = [-1, 1])
+        mirror([side > 0 ? 1 : 0, 0, 0])
+            translate([-(wb_x0 + wb_total_w), 0, 0])
+                rear_wheel_bearing_block();
 }
 
 
@@ -422,8 +596,8 @@ module rear_axle_assembly_local(cutaway = false, exploded = false,
                 rotate([0, -90, 0]) {
                     rear_u_stand();
                     translate([0, 0, exploded ? 14 : 0]) {
-                        chassis_wheel_bearing_blocks();
-                        chassis_diff_bearing_blocks();
+                        chassis_rear_wheel_bearing_blocks();
+                        chassis_rear_diff_bearing_blocks();
                         chassis_rear_outer_bearing_blocks();
                     }
                     translate([0, 0, exploded ? 28 : 0])
