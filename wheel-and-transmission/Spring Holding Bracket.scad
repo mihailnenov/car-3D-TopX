@@ -5,13 +5,14 @@
 $fn = 120;
 
 // --- Primary Dimensions (from sketch) ---
-total_length = 28.0;    // Overall length (X)
-thickness    = 7.0;     // Main bracket thickness (Z)
-arm_wall     = 6.5;     // Wall thickness of both top & bottom legs
+total_length = 27.5;    // Overall length (X)
+thickness    = 6.6;     // Main bracket thickness (Z)
+arm_wall     = 4.7;     // Wall thickness of both top & bottom legs
 bearing_d    = 16.0;    // Bearing outer diameter (add ~0.2mm for fit if needed)
-cutout_depth = 18.0;    // Distance from right edge to back of bearing seat
-barb_drop    = 2.0;     // Retention lip inward on EACH arm
-top_length   = 25.0;    // Clear flat length in front of the console shoulder
+cutout_depth = 17.5;    // Distance from right edge to back of bearing seat
+barb_drop    = 0.5;     // Retention lip inward on EACH arm (16 - 2*0.5 = 15 mm slot)
+top_length   = 24.5;    // Clear flat length in front of the console shoulder
+fit_clr      = 0.20;    // Per-side sliding clearance (+0.40 mm on inside bore & slot width)
 
 // --- Centered 90° Console Shoulder (at X = 0, Y = 0) ---
 console_total_h         = 25.0; // Total height including bracket thickness (7 + 18 = 25 mm)
@@ -41,12 +42,14 @@ nest_hole_depth = 6.0;    // Depth into the 10 mm solid bridge above bearing sea
 tip_fillet_r = 1.5;     // Rounds the clip tips & outer corners
 
 // --- Derived Dimensions ---
-bearing_r     = bearing_d / 2;
-total_height  = bearing_d + 2 * arm_wall;                // 16 + 13 = 29 mm
-bearing_cx    = total_length - cutout_depth + bearing_r; // 28 - 18 + 8 = 18 mm
-entry_width   = bearing_d - 2 * barb_drop;               // 16 - 4 = 12 mm opening
-hole_y        = total_height / 2 - hole_from_side;       // 14.5 - 2.85 = 11.65 mm
-hole_z        = thickness / 2;                           // 3.5 mm (centered in 7mm thickness)
+bearing_r      = bearing_d / 2;
+total_height   = bearing_d + 2 * arm_wall;                // 16 + 13 = 29 mm
+bearing_cx     = total_length - cutout_depth + bearing_r; // 28 - 18 + 8 = 18 mm
+entry_width    = bearing_d - 2 * barb_drop;               // 16 - 1 = 15 mm opening
+cutout_r       = bearing_r + fit_clr;
+cutout_entry_w = entry_width + 2 * fit_clr;
+hole_y         = total_height / 2 - hole_from_side;       // 14.5 - 2.85 = 11.65 mm
+hole_z         = thickness / 2;                           // 3.5 mm (centered in 7mm thickness)
 
 shoulder_h    = console_total_h - thickness;             // 25 - 7 = 18 mm above bracket
 console_end_r = console_end_d / 2;                       // 5.0 mm radius
@@ -131,7 +134,7 @@ module spring_holding_bracket() {
     difference() {
         union() {
             // 1. Main extruded symmetric bracket (Z = 0 to 7)
-            linear_extrude(height = thickness) {
+            linear_extrude(height = thickness, convexity = 10) {
                 offset(r = tip_fillet_r)
                 offset(r = -tip_fillet_r)
                 difference() {
@@ -140,10 +143,10 @@ module spring_holding_bracket() {
 
                     union() {
                         translate([bearing_cx, 0])
-                            circle(r = bearing_r);
+                            circle(r = cutout_r);
 
-                        translate([bearing_cx, -entry_width / 2])
-                            square([total_length - bearing_cx + 1, entry_width]);
+                        translate([bearing_cx, -cutout_entry_w / 2])
+                            square([total_length - bearing_cx + 1, cutout_entry_w]);
                     }
                 }
             }
