@@ -8,8 +8,8 @@
 //                                     централен мотор 370 + раздатка 2:1 + кардани
 // ============================================================================
 
-use <Front Axle Stand.scad>
-use <Rear Axle Stand.scad>
+use <diferential-small/Front Axle Stand.scad>
+use <diferential-small/Rear Axle Stand.scad>
 use <Suspension and Chassis.scad>
 
 $fn = 90;
@@ -61,7 +61,7 @@ module car_4x4_assembly(cutaway = false, exploded = false) {
 
             if (show_stand)
                 translate([0, -wb / 2, susp_front])
-                    axle_suspension_hardware();
+                    axle_suspension_hardware(is_rear = false);
 
             // 2. ЗАДЕН НЕЗАВИВАЩ МОСТ (Y = +wheelbase / 2, завъртян на 180° с пиньона напред)
             translate([0, wb / 2, susp_rear])
@@ -77,7 +77,7 @@ module car_4x4_assembly(cutaway = false, exploded = false) {
             if (show_stand)
                 translate([0, wb / 2, susp_rear])
                 rotate([0, 0, 180])
-                    axle_suspension_hardware();
+                    axle_suspension_hardware(is_rear = true);
 
             // 3. РАМА, 4-LINK ОКАЧВАНЕ, ПРУЖИНИ Ф8x10, 90° КОРОННИ РЕДУКТОРИ, МОТОР И РАЗДАТКА
             if (show_chassis && !exploded)

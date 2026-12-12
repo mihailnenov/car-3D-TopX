@@ -8,9 +8,10 @@
 //   Z = 0 : земя (ос на колелата Z = 21.50 mm, ос на диференциала Z = 36.155 mm)
 // ============================================================================
 
-use <Defential Stand Bottom.scad>
-use <Flanges + Planet Gears.scad>
-use <../wheel-and-transmission/Single Dogbone Shaft.scad>
+use <diferential-small/Defential Stand Bottom.scad>
+use <diferential-small/Flanges + Planet Gears.scad>
+use <wheel-and-transmission/Single Dogbone Shaft.scad>
+use <wheel-and-transmission/Spring Holding Bracket.scad>
 
 $fn = 64;
 
@@ -21,6 +22,7 @@ $fn = 64;
 // 3 = 8x Носачи 4-link (4 долни + 4 горни триъгълни, легнали за печат)
 // 4 = Комбиниран пиньон (16T/17T) + чашка (17T) + стойка + капак за печат
 // 5 = Централна dogbone полуоска (кучешка кост) за печат
+// 6 = Комплект за печат на пружинното окачване (4x горни кули + 4x долни конзоли за пружини, БЕЗ подпори)
 susp_view = 0;
 
 /* [Параметри от модела на диференциала и стойката] */
@@ -60,17 +62,29 @@ spring_od      = 8.0;   // Външен диаметър на металните
 spring_free_h  = 10.0;  // Свободна височина на пружината
 spring_ride_h  = 8.5;   // Работна височина под теглото на колата (1.5 mm преднатяг)
 spring_wire_d  = 0.7;   // Диаметър на телта (визуален)
-spring_cup_id  = 8.4;   // Вътрешен диаметър на чашките за пружината
-spring_x       = wb_x0 + wb_total_w / 2; // 41.70 mm (точно над MR128 стойките 38.45..44.95)
-spring_z0      = 30.0;  // Долна опора на пружината (над горния ръб Z=29.5 на MR128 стойката)
+spring_cup_id  = 8.5;   // Вътрешен диаметър на чашките за пружината (+0.5 mm хлабина за наклон)
+spring_cup_od  = 11.5;  // Външен диаметър на чашките (1.5 mm стена)
+wb_center_x    = wb_x0 + wb_total_w / 2;              // 41.70 mm (център на MR128 стойката 38.45..44.95)
+sb_bearing_cx  = spring_bracket_param("bearing_cx");      // 18.00 mm
+sb_thickness   = spring_bracket_param("thickness");       // 7.00 mm
+spring_x       = wb_center_x;                             // 41.70 mm (точно над горното гнездо на Spring Holding Bracket)
+spring_z0      = wheel_axis_h + sb_bearing_cx;            // 39.50 mm (горна повърхност на Spring Holding Bracket)
+spring_upper_z = spring_z0 + spring_ride_h;               // 48.00 mm горно легло на пружината при статичен клиренс
+spring_rim_h   = 1.8;   // Дълбочина на горната чашка (0.90 mm хлабина при ход +4.0 mm)
+spring_droop_lim = -1.0; // Ограничител на провисването (пружината остава свита на 9.5 mm)
+spring_seat_z  = spring_upper_z + 7.5; // 55.50 mm цил. джоб ф7.6 в горната кула (конусно легло 45° за винт M3x18)
 
-/* [Надлъжна рама (Ladder Frame)] */
-rail_x         = spring_x;              // 41.70 mm (точна ос на пружините)
-rail_t         = 5.0;                   // Дебелина на гредите по X
-rail_h         = 8.0;                   // Височина на гредите (Z = 43.0..51.0 mm)
-rail_z0        = 43.0;                  // Долен ръб на гредите (+3.2 mm над скобата при пълен ход)
-rail_half_y    = wheelbase / 2 + 27.0;  // 132.0 mm -> броните са при Y = ±129.0 mm (чисти от Z=27 при ±122.4)
+/* [Надлъжна рама (Ladder Frame) + отделни горни пружинни кули] */
+rail_x         = 33.0;                   // Ос на плоските греди (30.5..35.5 mm, чисто от MR128 капак и пружинната кула)
+rail_t         = 5.0;                    // Дебелина на гредите по X
+rail_h         = 8.0;                    // Височина на гредите (Z = 51.0..59.0 mm)
+rail_z0        = spring_upper_z + 3.0;   // 51.00 mm (+3.0 mm над горната чашка на пружината)
+rail_half_y    = wheelbase / 2 + 27.0;   // 132.0 mm -> броните са при Y = ±129.0 mm
 bumper_y       = 129.0;
+tower_key_y    = 8.0;                    // Ширина по Y на шпонката на горната пружинна кула
+tower_key_z    = 4.0;                    // Дълбочина от горния ръб на гредата (Z = 48.5..52.5 mm)
+tower_bolt_dy  = 10.0;                   // Междуосие на двата хоризонтални болта M3x10 на кулата (±10 mm)
+tower_cap_h    = 2.0;                    // Горна капачка на кулата над гредата (Z = 52.5..54.5 mm)
 
 /* [Комбиниран пиньон 16T/17T и централна 90° конусна чашка (X=0, Y_ax = 25.85)] */
 bevel_m          = 0.90;
@@ -105,6 +119,10 @@ function chassis_param(key) =
         ["spring_od", spring_od],
         ["spring_free_h", spring_free_h],
         ["spring_ride_h", spring_ride_h],
+        ["spring_x", spring_x],
+        ["spring_z0", spring_z0],
+        ["rail_x", rail_x],
+        ["rail_z0", rail_z0],
         ["diff_axis_h", diff_axis_h],
         ["wheel_axis_h", wheel_axis_h],
         ["a_drive", a_drive],
@@ -120,8 +138,8 @@ function chassis_param(key) =
 // ============================================================================
 if (susp_view == 0) {
     full_chassis_and_suspension(susp_f = 0, susp_r = 0);
-    translate([0, -wheelbase / 2, 0]) axle_suspension_hardware();
-    translate([0,  wheelbase / 2, 0]) rotate([0, 0, 180]) axle_suspension_hardware();
+    translate([0, -wheelbase / 2, 0]) axle_suspension_hardware(is_rear = false);
+    translate([0,  wheelbase / 2, 0]) rotate([0, 0, 180]) axle_suspension_hardware(is_rear = true);
 }
 else if (susp_view == 1) {
     for (sx = [-1, 1])
@@ -160,6 +178,17 @@ else if (susp_view == 4) {
 else if (susp_view == 5) {
     _sc_center_dogbone_body(shaft_len = (wheelbase / 2 - bevel_ball_y) - transfer_ball_y);
 }
+else if (susp_view == 6) {
+    // 4x горни пружинни кули (с главата надолу на Z=0, БЕЗ подпори)
+    for (i = [0 : 3])
+        translate([-36 + i * 24, -22, 0])
+            upper_spring_tower_print();
+
+    // 4x конзоли за пружини Spring Holding Bracket (легнали на плоската страна Z=0)
+    for (i = [0 : 3])
+        translate([-48 + i * 32, 24, 0])
+            spring_holding_bracket();
+}
 
 
 // ============================================================================
@@ -169,15 +198,21 @@ module full_chassis_and_suspension(susp_f = 0, susp_r = 0) {
     chassis_ladder_frame();
     central_motor_transfer_unit();
 
-    // 4x Пружини ф8x10 mm (реагират динамично на susp_f и susp_r)
+    // 4x Пружини ф8x10 mm + 4x водещи ограничителни болта M3x18 (реагират динамично на susp_f и susp_r)
     for (sx = [-1, 1]) {
         color("Silver")
         translate([sx * spring_x, -wheelbase / 2, spring_z0 + susp_f])
             coil_spring_8x10(h_curr = max(4.2, spring_ride_h - susp_f));
+        color("DimGray")
+        translate([sx * spring_x, -wheelbase / 2, (spring_seat_z - 1.05 - spring_droop_lim) + susp_f])
+            captive_m3x18_screw();
 
         color("Silver")
         translate([sx * spring_x,  wheelbase / 2, spring_z0 + susp_r])
             coil_spring_8x10(h_curr = max(4.2, spring_ride_h - susp_r));
+        color("DimGray")
+        translate([sx * spring_x,  wheelbase / 2, (spring_seat_z - 1.05 - spring_droop_lim) + susp_r])
+            captive_m3x18_screw();
     }
 
     // 4x Долни + 4x Горни триъгълни носача (4-link)
@@ -212,11 +247,14 @@ module full_chassis_and_suspension(susp_f = 0, susp_r = 0) {
 // Локални координати на моста: X = 0 център, +Y = навътре към средата на колата,
 // Z = 0 земя.
 // ============================================================================
-module axle_suspension_hardware() {
-    // А) 2x Долни чашки за пружините ф8x10 mm (изрязани точно по MR128 стойката при X = ±41.7 mm)
+module axle_suspension_hardware(is_rear = false) {
+    // А) 2x Конзоли Spring Holding Bracket върху MR128 стойките (гнездото на пружината е отгоре при X=±41.70, Z=39.50)
     for (sx = [-1, 1])
-        translate([sx * spring_x, 0, 0])
-            lower_spring_perch();
+        mirror([sx < 0 ? 1 : 0, 0, 0])
+        color("DarkCyan")
+        translate([wb_center_x - sb_thickness / 2, 0, wheel_axis_h + sb_bearing_cx])
+        rotate([0, 90, 0])
+            spring_holding_bracket();
 
     // Б) 2x Долни 4-link конзоли (завинтват се отдолу под ушите на центъра Z=9.5..12.0, ухо при X=±34, Y=25, Z=18)
     for (sx = [-1, 1])
@@ -229,41 +267,6 @@ module axle_suspension_hardware() {
     // Г) Стойка pinion_bevel_stand + полукапак + комбиниран пиньон 16T/17T + чашка 17T (от Build123d)
     translate([0, 0, diff_axis_h])
         pinion_bevel_unit();
-}
-
-module lower_spring_perch() {
-    cup_rim_h = 2.0;
-    pin_h     = 2.0;
-    color("DarkCyan")
-    difference() {
-        union() {
-            // Чашка над лагера MR128 (Z = 28.0..32.0 mm)
-            translate([0, 0, 28.0])
-                cylinder(d = spring_cup_id + 3.0, h = (spring_z0 - 28.0) + cup_rim_h);
-
-            // Две странични седла, обхващащи външните страни на корпуса на MR128 (|Y| = 8.0..10.8 mm)
-            for (sy = [-1, 1])
-                translate([-3.2, sy * 9.4 - 1.4, 21.5])
-                    cube([6.4, 2.8, 8.5]);
-        }
-
-        // Изрязване точно по външния контур ф16.2 mm на wheel_bearing_block -> 0.10 mm хлабина, 0 застъпване
-        translate([0, 0, wheel_axis_h])
-        rotate([0, 90, 0])
-            cylinder(d = 16.2, h = 10.0, center = true);
-
-        translate([0, 0, wheel_axis_h - 6.0])
-            cube([10.0, 16.2, 12.0], center = true);
-
-        // Вътрешен джоб за пружината ф8.4 mm
-        translate([0, 0, spring_z0])
-            cylinder(d = spring_cup_id, h = cup_rim_h + 1.0);
-    }
-
-    // Вътрешен водач за пружината ф5.2 x 2.0 mm
-    color("DarkCyan")
-    translate([0, 0, spring_z0 - 0.05])
-        cylinder(d1 = 5.2, d2 = 4.6, h = pin_h);
 }
 
 // Долна 4-link конзола (под ушите ±25.4, 21.0, Z=9.5..12.0 -> навън до X=±34.0, Y=25.0, Z=18.0)
@@ -487,56 +490,142 @@ module _sc_mating_bevel_cup() {
 
 
 // ============================================================================
-// 4. РАМА НА АВТОМОБИЛА (LADDER FRAME + ПРУЖИННИ КУЛИ + SKID PLATE)
+// 4. РАМА НА АВТОМОБИЛА (ПЛОСКИ ГРЕДИ + ОТДЕЛНИ ГОРНИ ПРУЖИННИ КУЛИ + SKID PLATE)
 // ============================================================================
 module chassis_ladder_frame() {
     for (sx = [-1, 1])
         chassis_side_rail(side = sx);
+    for (sx = [-1, 1], sy = [-1, 1])
+        translate([0, sy * wheelbase / 2, 0])
+        rotate([0, 0, sx < 0 ? 180 : 0])
+            upper_spring_tower();
     chassis_skid_and_crossmembers();
 }
 
 module chassis_side_rail(side = 1) {
-    x_pos = side * rail_x;
+    x_pos    = side * rail_x;
+    x_in     = (side > 0) ? (x_pos - rail_t / 2) : (x_pos + rail_t / 2);
+    in_dir   = (side > 0) ? 1 : -1; // Посока от вътрешното лице навътре през гредата
+    z_mid    = rail_z0 + rail_h / 2;
+    cs_depth = 1.65;
+    cs_top_d = 5.4;
+
     color("SteelBlue")
     difference() {
-        union() {
-            // Основна надлъжна греда (Z = 43.0..51.0 mm, Y = -132..+132 mm)
-            translate([x_pos - rail_t / 2, -rail_half_y, rail_z0])
-                cube([rail_t, 2 * rail_half_y, rail_h]);
+        // Чиста плоска надлъжна греда (Z = 44.5..52.5 mm, Y = -132..+132 mm, БЕЗ надвеси за печат!)
+        translate([x_pos - rail_t / 2, -rail_half_y, rail_z0])
+            cube([rail_t, 2 * rail_half_y, rail_h]);
 
-            // 2x Горни пружинни кули при Y = ±105 mm (спускат чашките до Z = 38.5 mm)
-            for (sy = [-1, 1]) {
-                y_ax = sy * wheelbase / 2;
-                z_cup_bot = spring_z0 + spring_ride_h; // 38.5 mm
-                hull() {
-                    translate([x_pos - rail_t / 2, y_ax - 6.0, rail_z0])
-                        cube([rail_t, 12.0, rail_h]);
-                    translate([x_pos, y_ax, z_cup_bot - 2.0])
-                        cylinder(d = spring_cup_id + 3.0, h = 4.0);
-                }
-            }
-        }
-
-        // Кухини в горните чашки за пружините ф8.4 mm
+        // Монтажни жлебове и 2x отвора M3 (скрита глава отвътре) при Y = ±105 mm за горните кули
         for (sy = [-1, 1]) {
             y_ax = sy * wheelbase / 2;
-            z_cup_bot = spring_z0 + spring_ride_h;
-            translate([x_pos, y_ax, z_cup_bot - 3.0])
-                cylinder(d = spring_cup_id, h = 3.0);
+
+            // Отворен отгоре шпонков жлеб (ширина 8.30 mm, дълбочина 4.15 mm) -> 0 подпори
+            translate([x_pos - rail_t / 2 - 1.0, y_ax - (tower_key_y / 2 + 0.15), rail_z0 + rail_h - (tower_key_z + 0.15)])
+                cube([rail_t + 2.0, tower_key_y + 0.30, tower_key_z + 1.0]);
+
+            // 2x хоризонтални проходни отвора ф3.4 mm със скрита фаска M3 от вътрешното лице на гредата
+            for (dy = [-tower_bolt_dy, tower_bolt_dy]) {
+                translate([x_pos, y_ax + dy, z_mid])
+                rotate([0, 90, 0])
+                    cylinder(d = 3.4, h = rail_t + 2.0, center = true);
+
+                translate([x_in - in_dir * 0.05, y_ax + dy, z_mid])
+                rotate([0, in_dir * 90, 0])
+                    cylinder(d1 = cs_top_d + 0.1, d2 = 3.4, h = cs_depth + 0.05);
+            }
         }
 
         // Олекотяващи отвори по надлъжната греда
         for (y = [-78, -56, 56, 78])
-            translate([x_pos, y, rail_z0 + rail_h / 2])
+            translate([x_pos, y, z_mid])
             rotate([0, 90, 0])
                 cylinder(d = 4.0, h = rail_t + 2.0, center = true);
     }
+}
 
-    // Горни водачи за пружините ф5.2 x 2.0 mm
-    color("SteelBlue")
-    for (sy = [-1, 1])
-        translate([x_pos, sy * wheelbase / 2, spring_z0 + spring_ride_h - 2.0])
-            cylinder(d1 = 4.6, d2 = 5.2, h = 2.05);
+// Отделна горна пружинна кула (4 еднакви броя за четирите ъгъла на колата)
+// Локални координати: +X страна при Y = 0, Z = координати на колата (Z = 39.70..54.50 mm).
+// Принтира се с главата надолу на плоския горен капак (Z_car = 54.50 -> Z_print = 0), 100% БЕЗ подпори.
+module upper_spring_tower() {
+    x_rail_in  = rail_x - rail_t / 2;   // 30.70 mm
+    x_rail_out = rail_x + rail_t / 2;   // 35.70 mm
+    flange_t   = 4.5;                   // 35.70..40.20 mm (дълбочина за резба M3x10)
+    x_flange_out = x_rail_out + flange_t; // 40.20 mm
+    z_rail_top = rail_z0 + rail_h;      // 52.50 mm
+    z_top      = z_rail_top + tower_cap_h; // 54.50 mm
+    z_cup_bot  = spring_upper_z - spring_rim_h; // 39.70 mm
+    z_waist    = spring_seat_z - (7.6 - 3.8) / 2; // 47.10 mm (45° конусно легло -> ф3.8 мм стеснение)
+    z_mid      = rail_z0 + rail_h / 2;  // 48.50 mm
+
+    color("DodgerBlue")
+    difference() {
+        union() {
+            // 1. Вертикален монтажен фланец към външното лице на гредата (Z = 44.5..54.5 mm)
+            translate([x_rail_out, -14.0, rail_z0])
+                cube([flange_t, 28.0, z_top - rail_z0]);
+
+            // 2. Горна шапка (седло) върху гредата (Z = 52.5..54.5 mm, плоска основа за печат)
+            translate([x_rail_in, -14.0, z_rail_top])
+                cube([x_flange_out - x_rail_in, 28.0, tower_cap_h]);
+
+            // 3. Шпонка, влизаща в горния жлеб на гредата (Z = 48.5..52.5 mm -> ляга директно върху шапката при печат!)
+            translate([x_rail_out - 2.5, -tower_key_y / 2, z_rail_top - tower_key_z])
+                cube([2.6, tower_key_y, tower_key_z + 0.1]);
+
+            // 4. Ребрен преход от фланеца до цилиндричната кула на пружината (Z = 44.5..54.5 mm)
+            hull() {
+                translate([x_rail_out, -6.0, rail_z0])
+                    cube([flange_t, 12.0, z_top - rail_z0]);
+                translate([spring_x, 0, rail_z0])
+                    cylinder(d = spring_cup_od, h = z_top - rail_z0);
+            }
+
+            // 5. Пружинна чашка / кула при X = 42.70 mm (Z = 39.70..54.50 mm)
+            translate([spring_x, 0, z_cup_bot])
+                cylinder(d = spring_cup_od, h = z_top - z_cup_bot);
+        }
+
+        // А) Горен джоб ф8.5 mm за пружината (Z = 39.20..41.50 mm)
+        translate([spring_x, 0, z_cup_bot - 0.5])
+            cylinder(d = spring_cup_id, h = spring_rim_h + 0.5);
+
+        // Б) Двуконусен (hourglass) отвор за водещия болт M3x18 (позволява наклон до >12° при артикулация, без подпори)
+        translate([spring_x, 0, spring_upper_z - 0.05])
+            cylinder(d1 = 5.4, d2 = 3.8, h = z_waist - spring_upper_z + 0.10);
+
+        // В) 45° конусно легло за главата на болта M3x18 (ф3.8 -> ф7.6 при Z = 47.10..49.00 mm)
+        translate([spring_x, 0, z_waist - 0.05])
+            cylinder(d1 = 3.8, d2 = 7.6, h = (spring_seat_z - z_waist) + 0.10);
+
+        // Г) Горен цилиндричен джоб ф7.6 mm за главата и шестогран/отвертка (Z = 49.00..54.50 mm)
+        translate([spring_x, 0, spring_seat_z - 0.05])
+            cylinder(d = 7.6, h = (z_top - spring_seat_z) + 1.0);
+
+        // Д) 2x хоризонтални отвора ф2.65 mm за резба M3 от вътрешното лице на гредата (Y = ±10.0 mm)
+        for (dy = [-tower_bolt_dy, tower_bolt_dy]) {
+            translate([x_rail_out - 0.5, dy, z_mid])
+            rotate([0, 90, 0])
+                cylinder(d = 2.65, h = flange_t + 1.0);
+            translate([x_rail_out - 0.05, dy, z_mid])
+            rotate([0, 90, 0])
+                cylinder(d1 = 2.65 + 0.9, d2 = 2.65, h = 0.45);
+        }
+    }
+}
+
+module upper_spring_tower_print() {
+    z_top = rail_z0 + rail_h + tower_cap_h; // 54.50 mm
+    translate([-(rail_x + 4.0), 0, z_top])
+    rotate([180, 0, 0])
+        upper_spring_tower();
+}
+
+// Визуализация на водещия болт M3x18 (глава при Z = 0..3 mm, стебло надолу до Z = -18 mm)
+module captive_m3x18_screw() {
+    cylinder(d = 5.5, h = 3.0, $fn = 24);
+    translate([0, 0, -18.0])
+        cylinder(d = 3.0, h = 18.05, $fn = 24);
 }
 
 module chassis_skid_and_crossmembers() {
@@ -567,16 +656,16 @@ module chassis_skid_and_crossmembers() {
             }
         }
 
-        // Г) Вътрешни уши за горните носачи (Y = ±34, X = ±22, Z = 46.5) + горен мост Z=48.5..51.0 (чист над Z=24)
+        // Г) Вътрешни уши за горните носачи (Y = ±34, X = ±22, Z = 46.5) + горен мост Z=50.0..52.5 (равен с гредите)
         for (sy = [-1, 1]) {
-            translate([-rail_x, sy * abs(front_upper_ch[1]) - 3.0, 48.5])
+            translate([-rail_x, sy * abs(front_upper_ch[1]) - 3.0, rail_z0 + rail_h - 2.5])
                 cube([2 * rail_x, 6.0, 2.5]);
             for (sx = [-1, 1]) {
                 difference() {
                     hull() {
                         translate([sx * abs(front_upper_ch[0]), sy * abs(front_upper_ch[1]), front_upper_ch[2]])
                             rotate([0, 90, 0]) cylinder(d = 8.0, h = 6.0, center = true);
-                        translate([sx * abs(front_upper_ch[0]), sy * abs(front_upper_ch[1]), 49.75])
+                        translate([sx * abs(front_upper_ch[0]), sy * abs(front_upper_ch[1]), rail_z0 + rail_h - 1.25])
                             cube([6.0, 6.0, 2.5], center = true);
                     }
                     translate([sx * abs(front_upper_ch[0]), sy * abs(front_upper_ch[1]), front_upper_ch[2]])
@@ -590,7 +679,7 @@ module chassis_skid_and_crossmembers() {
             translate([-rail_x - rail_t / 2, sy * bumper_y - 3.0, rail_z0])
                 cube([2 * rail_x + rail_t, 6.0, rail_h]);
 
-        // Е) Горна площадка за батерия и електроника (Z = 51.0..53.5 mm -> +2.3 mm над мотора!)
+        // Е) Горна площадка за батерия и електроника (Z = 52.5..55.0 mm -> чисто над мотора и болтовете)
         translate([-(rail_x - rail_t / 2), -46.0, rail_z0 + rail_h])
             cube([2 * (rail_x - rail_t / 2), 92.0, 2.5]);
     }
