@@ -8,7 +8,7 @@ $fn = 120;
 total_length   = 27.5;               // Overall length (X) — legs shortened by 0.5 mm
 full_thickness = 6.6;                // Full bracket thickness in Spring Holding Bracket.scad
 thickness      = full_thickness / 2; // 3.3 mm (half thickness for quick test & measurement)
-arm_wall       = 5.2;                // Wall thickness of both top & bottom legs (1.0 mm narrower)
+arm_wall       = 4.7;                // Wall thickness of both top & bottom legs (1.0 mm narrower)
 bearing_d      = 16.0;               // Bearing outer diameter
 cutout_depth   = 17.5;               // Distance from right edge to back of bearing seat
 barb_drop      = 0.5;                // Retention lip inward on EACH arm (16 - 2*0.5 = 15 mm slot)
@@ -18,7 +18,7 @@ fit_clr        = 0.20;               // Per-side sliding clearance (+0.40 mm on 
 include_leg_holes = true; // true = include Ø2.5 mm holes centered in 3.3 mm thickness
 hole_d            = 2.5;
 hole_depth        = 10.0;
-hole_from_side    = 3.35; // 0.5 mm closer inward (was 2.85)
+hole_from_side    = 2.85; // 0.5 mm closer inward (was 2.85)
 
 // --- Rounding / Printability ---
 tip_fillet_r = 1.5;
