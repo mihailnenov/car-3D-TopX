@@ -5,7 +5,7 @@
 $fn = 120;
 
 // --- Primary Dimensions (from sketch) ---
-total_length = 27.5;    // Overall length (X)
+total_length = 28.5;    // Overall length (X)
 thickness    = 6.6;     // Main bracket thickness (Z)
 arm_wall     = 4.7;     // Wall thickness of both top & bottom legs
 bearing_d    = 16.0;    // Bearing outer diameter (add ~0.2mm for fit if needed)
@@ -18,8 +18,8 @@ fit_clr      = 0.20;    // Per-side sliding clearance (+0.40 mm on inside bore &
 console_total_h         = 25.0; // Total height including bracket thickness (7 + 18 = 25 mm)
 console_end_d           = 10.0; // Diameter of the semicircular end (also console width along Y)
 shoulder_thick          = total_length - top_length; // 28 - 25 = 3.0 mm (along X)
-shoulder_side_fillet_r  = 4.0;  // Radius of the side transitions along Y
-shoulder_front_fillet_r = 3.0;  // Radius of the front transition along +X
+shoulder_side_fillet_r  = 6.2;  // Radius of the side transitions along Y
+shoulder_front_fillet_r = 6.0;  // Radius of the front transition along +X
 fillet_steps            = 24;   // Smoothness of the 3D blended transition
 
 // --- Circular Pin at Center of Semicircle ---
@@ -32,11 +32,11 @@ hole_depth     = 10.0;  // Depth of the tapped hole into each leg
 hole_from_side = 2.85;  // Distance from outer side edge (Y = ±14.5) to hole center
 
 // --- Top Center Nest for Separately Printed Spring Bed ---
-nest_w          = 5.0;    // Width along bracket thickness (leaves 1.0 mm walls in 7 mm body)
-nest_l          = 9.0;    // Length along Y (stadium pocket to center & anti-rotate spring bed)
-nest_depth      = 1.5;    // Pocket depth from top face (X = 0 -> +X)
-nest_hole_d     = hole_d; // M3 tap hole centered in the nest
-nest_hole_depth = 6.0;    // Depth into the 10 mm solid bridge above bearing seat
+nest_d          = 8.2;    // Diameter of round nest
+nest_depth      = 1.0;    // Pocket depth from top face (X = 0 -> +X)
+nest_z          = 5.0;    // Center of Ø8 nest along Z (1.0 mm wall at Z=0, inside console root)
+nest_hole_d     = 2.5;    // Exact 2.5 mm M3 tap hole centered in the nest
+nest_hole_depth = 12.0;   // Depth into the 10 mm solid bridge above bearing seat
 
 // --- Rounding / Printability ---
 tip_fillet_r = 1.5;     // Rounds the clip tips & outer corners
@@ -63,7 +63,8 @@ function spring_bracket_param(key) =
         ["total_length", total_length],
         ["pin_z", pin_z],
         ["shoulder_thick", shoulder_thick],
-        ["nest_depth", nest_depth]
+        ["nest_depth", nest_depth],
+        ["nest_z", nest_z]
     ], i = search([key], t)[0])
     assert(is_num(i), str("spring_bracket_param: unknown key ", key))
     t[i][1];
@@ -162,14 +163,11 @@ module spring_holding_bracket() {
                     cylinder(d = hole_d, h = hole_depth + 1);
         }
 
-        // 4. Tiny top-center nest & M3 tap hole for separate spring bed (at X = 0, Y = 0, Z = thickness / 2)
-        hull() {
-            for (sy = [-1, 1])
-                translate([-0.1, sy * (nest_l - nest_w) / 2, hole_z])
-                    rotate([0, 90, 0])
-                        cylinder(d = nest_w, h = nest_depth + 0.1);
-        }
-        translate([-0.1, 0, hole_z])
+        // 4. Tiny round top-center nest & M3 tap hole for separate spring bed (at X = 0, Y = 0, Z = nest_z)
+        translate([-0.1, 0, nest_z])
+            rotate([0, 90, 0])
+                cylinder(d = nest_d, h = nest_depth + 0.1);
+        translate([-0.1, 0, nest_z])
             rotate([0, 90, 0])
                 cylinder(d = nest_hole_d, h = nest_hole_depth + 0.1);
     }
