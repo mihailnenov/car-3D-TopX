@@ -9,6 +9,8 @@
 //   - ../wheel-and-transmission/Wheel Drum.scad           -> барабан / джанта (20 mm)
 //   - ../wheel-and-transmission/Wheel Axle with Integrated Drive Cup.scad -> главина с чашка
 //   - Defential Stand Bottom.scad                 -> шаси/стойка, лагерни стойки, полукапаци, скоби
+//   - Rear Axle Stand.scad                       -> 3-делна задна стойка, задни лагерни стойки, главини, прави полуоски
+//   - ../wheel-and-transmission/Spring Holding Bracket.scad -> задни скоби за пружините
 //
 // Изгледи (plate_view):
 //   1 = Плоча 1 (9 бр.): 2 фланеца Z=27 + 5 външни зъбни колела + 2 полуоски-кучешки кости
@@ -20,6 +22,8 @@
 //   3 = Плоча 3 (6 бр.): Само сателитните оси (40 mm, стъпка 20 mm за Brim)
 //   4 = Плоча 4 (10 бр.): Преден мост — 2x колела Z=14 (dogbone), 2x полуоски-кучешки кости,
 //       2x барабани, 2x главини с чашки, 2x малки лагерни стойки MR128 (преди полуоските)
+//   5 = Плоча 5 (21 бр.): Заден мост — 3-делна задна стойка, 8 лагерни стойки/капаци,
+//       2x барабани, 2x задни главини, 2x колела Z=14, 2x задни скоби за пружини, 2x прави полуоски
 // ============================================================================
 
 use <Flanges + Planet Gears.scad>
@@ -28,6 +32,8 @@ use <../wheel-and-transmission/Single Dogbone Shaft.scad>
 use <../wheel-and-transmission/Wheel Drum.scad>
 use <../wheel-and-transmission/Wheel Axle with Integrated Drive Cup.scad>
 use <Defential Stand Bottom.scad>
+use <Rear Axle Stand.scad>
+use <../wheel-and-transmission/Spring Holding Bracket.scad>
 
 $fn = 120;
 
@@ -36,20 +42,24 @@ $fn = 120;
 // 2 = Всички стойки и скоби (шаси + лагерни стойки + полукапаци + скоби L/R)
 // 3 = Само сателитните оси (6 бр.)
 // 4 = Преден мост: 2x Z=14 + 2x полуоски (dogbone) + 2x барабани + 2x главини с чашки + 2x стойки MR128
-plate_view = 4; // [1:Плоча 1 - Фланци, външни колела и полуоски, 2:Плоча 2 - Всички стойки и скоби, 3:Плоча 3 - Само сателитните оси (6 бр.), 4:Плоча 4 - Преден мост (Z=14, полуоски, барабани, чашки, стойки MR128)]
+// 5 = Заден мост (21 бр.): 3-делна задна стойка + 8 лагерни стойки/капаци + 2x барабани + 2x главини + 2x Z=14 + 2x задни скоби за пружини + 2x прави полуоски
+plate_view = 5; // [1:Плоча 1 - Фланци, външни колела и полуоски, 2:Плоча 2 - Всички стойки и скоби, 3:Плоча 3 - Само сателитните оси (6 бр.), 4:Плоча 4 - Преден мост (Z=14, полуоски, барабани, чашки, стойки MR128), 5:Плоча 5 - Заден мост (всички 21 детайла без подпори)]
 
 /* [Опции на плочата] */
-bed_size_x           = 240;   // Размер на плочата по X [mm]
-bed_size_y           = 240;   // Размер на плочата по Y [mm]
-show_bed_outline     = true;  // Показва контура 240x240 mm като фонов преглед (не се експортира в STL)
-include_main_chassis = true;  // Включва основната стойка/шаси в Плоча 2
+bed_size_x                   = 240;   // Размер на плочата по X [mm]
+bed_size_y                   = 240;   // Размер на плочата по Y [mm]
+show_bed_outline             = true;  // Показва контура 240x240 mm като фонов преглед (не се експортира в STL)
+include_main_chassis         = true;  // Включва основната стойка/шаси в Плоча 2 и Плоча 5
+include_rear_spring_brackets = true;  // Включва 2x задни скоби за пружините в Плоча 5
 
 // Параметри от изходните файлове за точно позициониране на Z = 0
-flange_thick = carrier_param("flange_thick"); // 6.0 mm
-fd_w         = dogbone_param("fd_w");         // 7.0 mm
-dogbone_z    = dogbone_param("flat_z");       // 2.45 mm
-dogbone_len  = dogbone_param("half_len");     // 27.415 mm
-dogbone_ball = dogbone_param("ball_d");       // 5.8 mm
+flange_thick   = carrier_param("flange_thick"); // 6.0 mm
+fd_w           = dogbone_param("fd_w");         // 7.0 mm
+dogbone_z      = dogbone_param("flat_z");       // 2.45 mm
+dogbone_len    = dogbone_param("half_len");     // 27.415 mm
+dogbone_ball   = dogbone_param("ball_d");       // 5.8 mm
+rear_shaft_len = rear_param("rear_shaft_len");         // 32.415 mm
+spring_brk_len = spring_bracket_param("total_length"); // 28.5 mm
 
 // ============================================================================
 // ГЛАВНО УПРАВЛЕНИЕ
@@ -66,6 +76,8 @@ else if (plate_view == 3)
     plate_3_planet_pins();
 else if (plate_view == 4)
     plate_4_front_wheels_and_knuckles();
+else if (plate_view == 5)
+    plate_5_rear_axle();
 
 
 // ============================================================================
@@ -195,6 +207,67 @@ module plate_4_front_wheels_and_knuckles() {
     for (sx = [-1, 1])
         translate([sx * 22 - dogbone_mid_x, -53, dogbone_z])
             single_dogbone_shaft_printable();
+}
+
+
+// ============================================================================
+// ПЛОЧА 5: ЗАДЕН МОСТ (21 бр., 100% БЕЗ ПОДПОРИ)
+// Габарит на подредбата: ~203.4 x 165.7 mm (Z = 0..36.0 mm) — изцяло в 240x240 mm
+// ============================================================================
+
+module plate_5_rear_axle() {
+    // Ред 1 (горе, Y = +62): 3-делна задна стойка (централна плоча Z=0..4.0 + 2 задни крила Z=0..12.5, ~149 x 52 mm)
+    if (include_main_chassis)
+        translate([0, 62, 0])
+            rear_stand_3pc_print();
+
+    // Ред 2 (Y = +12): Всички 8 задни лагерни стойки и полукапаци, легнали на плоската си страна (Z = 0)
+    // 2x Полукапак / скоба за 2x MR128 (X локално [-9.0, -0.1] -> център -4.55, 8.9 x 28.4 mm)
+    for (sx = [-1, 1])
+        translate([sx * 7.5 - (-4.55), 12, 0])
+            diff_bearing_cap_print();
+
+    // 2x Задна голяма лагерна стойка 2x MR128 (X локално [0, 23.055] -> център +11.53, 23.1 x 28.4 mm)
+    for (sx = [-1, 1])
+        translate([sx * 29.5 - 11.53, 12, 0])
+            rear_diff_bearing_block_print();
+
+    // 2x Задна малка лагерна стойка MR128 за Z=14 (X локално [-8.0, 14.9] -> център +3.45, 22.9 x 25.6 mm)
+    for (sx = [-1, 1])
+        translate([sx * 58.5 - 3.45, 12, 0])
+            rear_wheel_bearing_block_print();
+
+    // 2x Задна външна лагерна стойка 2x 6700 (X локално [-14.9, 10.5] -> център -2.20, 25.4 x 27.0 mm)
+    for (sx = [-1, 1])
+        translate([sx * 89.0 - (-2.20), 12, 0])
+            rear_outer_bearing_block_print();
+
+    // Ред 3 (Y = -27): 2x Барабани + 2x Задни главини + 2x Колела Z=14
+    color("DimGray")
+    for (sx = [-1, 1])
+        translate([sx * 20, -27, 0])
+            wheel_drum_symmetrical();
+
+    for (sx = [-1, 1])
+        translate([sx * 53, -27, 0])
+            rear_wheel_hub();
+
+    color("Orchid")
+    for (sx = [-1, 1])
+        translate([sx * 81, -27, fd_w])
+        rotate([180, 0, 0])
+            wheel_gear();
+
+    // Ред 4 (долу, Y = -65): 2x Задни скоби за пружините + 2x Прави полуоски
+    if (include_rear_spring_brackets)
+        color("Goldenrod")
+        for (sx = [-1, 1])
+            translate([sx * 20 - spring_brk_len / 2, -65, 0])
+                spring_holding_bracket(is_rear = true);
+
+    for (sx = [-1, 1])
+        translate([sx * 59 - rear_shaft_len / 2, -65, dogbone_z])
+            rear_drive_shaft();
 }
 
 

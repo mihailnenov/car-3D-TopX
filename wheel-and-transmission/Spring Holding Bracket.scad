@@ -15,8 +15,10 @@ top_length   = 24.5;    // Clear flat length in front of the console shoulder
 fit_clr      = 0.20;    // Per-side sliding clearance (+0.40 mm on inside bore & slot width)
 
 // --- Centered 90° Console Shoulder (at X = 0, Y = 0) ---
+bracket_rear            = false; // false = front 25mm console + pin; true = rear short semicircle
 console_total_h         = 25.0; // Total height including bracket thickness (7 + 18 = 25 mm)
 console_end_d           = 10.0; // Diameter of the semicircular end (also console width along Y)
+rear_console_total_h    = thickness + console_end_d / 2; // 11.6 mm: short semicircle to hold spring bed
 shoulder_thick          = total_length - top_length; // 28 - 25 = 3.0 mm (along X)
 shoulder_side_fillet_r  = 6.2;  // Radius of the side transitions along Y
 shoulder_front_fillet_r = 6.0;  // Radius of the front transition along +X
@@ -128,10 +130,49 @@ module console_shoulder() {
     }
 }
 
+module rear_console_shoulder() {
+    r_side_rear  = min(4.0, console_end_r);
+    r_front_rear = min(4.0, console_end_r);
+    r_max        = max(r_side_rear, r_front_rear);
+    eps          = 0.01;
+
+    translate([0, 0, thickness]) {
+        // 1. Blended 3D fillet zone curving into the R5 semicircular end
+        for (i = [0 : fillet_steps - 1]) {
+            z0 = r_max * i / fillet_steps;
+            z1 = r_max * (i + 1) / fillet_steps;
+
+            dx0 = fillet_offset(z0, r_front_rear);
+            dx1 = fillet_offset(z1, r_front_rear);
+            w0  = sqrt(max(0, console_end_r * console_end_r - z0 * z0)) + fillet_offset(z0, r_side_rear);
+            w1  = sqrt(max(0, console_end_r * console_end_r - z1 * z1)) + fillet_offset(z1, r_side_rear);
+
+            hull() {
+                translate([0, -w0, z0])
+                    cube([shoulder_thick + dx0, 2 * w0, eps]);
+                translate([0, -w1, z1])
+                    cube([shoulder_thick + dx1, 2 * w1, eps]);
+            }
+        }
+
+        // 2. Small overlap into the base for a clean manifold union
+        translate([0, -(console_end_r + r_side_rear), -0.1])
+            cube([shoulder_thick + r_front_rear, 2 * (console_end_r + r_side_rear), 0.1 + eps]);
+
+        // 3. Semicircular Ø10 mm end centered at Z = thickness (protrudes +5.0 mm, no pin)
+        intersection() {
+            rotate([0, 90, 0])
+                cylinder(d = console_end_d, h = shoulder_thick);
+            translate([-1, -console_end_r - 1, -0.1])
+                cube([shoulder_thick + 2, console_end_d + 2, console_end_r + 1]);
+        }
+    }
+}
+
 // ==========================================
 // 3D Model
 // ==========================================
-module spring_holding_bracket() {
+module spring_holding_bracket(is_rear = false) {
     difference() {
         union() {
             // 1. Main extruded symmetric bracket (Z = 0 to 7)
@@ -152,8 +193,11 @@ module spring_holding_bracket() {
                 }
             }
 
-            // 2. Console shoulder with 3D fillet, Ø10 semicircle end, and Ø2.4x2mm pin
-            console_shoulder();
+            // 2. Console shoulder with 3D fillet, Ø10 semicircle end (+ pin on front only)
+            if (is_rear)
+                rear_console_shoulder();
+            else
+                console_shoulder();
         }
 
         // 3. Horizontal M3 tap holes drilled into the narrow leg ends (along X-axis)
@@ -173,4 +217,4 @@ module spring_holding_bracket() {
     }
 }
 
-spring_holding_bracket();
+spring_holding_bracket(is_rear = bracket_rear);
