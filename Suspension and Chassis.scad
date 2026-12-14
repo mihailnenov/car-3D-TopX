@@ -17,7 +17,7 @@ $fn = 64;
 
 /* [Избор на изглед за самостоятелно отваряне] */
 // 0 = Пълна рама + окачване + dogbone кардани + раздатъчна кутия + стойки на комбинираните пиньони
-// 1 = Надлъжни греди на рамата (2 бр. легнали на Z = 0 за печат)
+// 1 = Надлъжни полугреди на рамата + съединителни втулки (4x полугреди + 2x втулки за Prusa Mini 180x180)
 // 2 = Централна плоча (skid plate) + напречни греди (за печат)
 // 3 = 8x Носачи 4-link (4 долни + 4 горни триъгълни, легнали за печат)
 // 4 = Комбиниран пиньон (16T/17T) + чашка (17T) + стойка + капак за печат
@@ -74,8 +74,11 @@ spring_z0      = wheel_axis_h + sb_bearing_cx - sb_nest_depth; // 39.50 mm (дъ
 spring_upper_z = spring_z0 + spring_ride_h;               // 48.00 mm горно легло на пружината при статичен клиренс
 spring_rim_h   = 1.0;   // ~1 mm от пружината влиза в страничния цилиндър (Z = 47.00..48.00, +2.50 mm над конзолата при +4.0 mm)
 spring_droop_lim = -1.0; // Ограничител на провисването (пружината остава свита на 9.5 mm)
-spring_seat_z  = spring_upper_z + 7.5; // 55.50 mm цил. джоб ф7.6 в горната кула (конусно легло 45° за винт M3x20)
-captive_screw_len = 20.0; // Стандартна дължина на водещия болт M3x20 (4.05 mm резба под дъното на леглото)
+spring_floor_t     = 1.0;                                                                              // Дебелина на пружинното легло (без конуса за главата на болта, макс. 1.0 mm)
+spring_bolt_head_d = 5.4;                                                                              // Конусовидна глава M3 (90° конус) откъм дълбоката горна страна
+spring_bolt_hole_d = 3.0;                                                                              // Точен проходен отвор ф3.0 mm към пружината
+spring_seat_z      = spring_upper_z + spring_floor_t + (spring_bolt_head_d - spring_bolt_hole_d) / 2;  // 50.20 mm горен ръб на конусното легло ф5.4 mm
+captive_screw_len  = 16.0;                                                                             // Стандартна дължина на водещия болт M3x16 (подходящ за 50.20 mm легло)
 
 /* [Надлъжна рама (Ladder Frame) + П-образни горни носачи на пружините] */
 rail_x         = 34.0;                   // Ос на плоските греди (31.5..36.5 mm, чисто от горния 4-link +0.50 mm)
@@ -89,6 +92,18 @@ tower_wall_in  = 2.5;                    // Вътрешна стена на П-
 tower_wall_out = 3.5;                    // Външна стена на П-профила (X = 36.60..40.10 mm, резба M3)
 tower_bolt_dy  = 10.0;                   // Междуосие на двата хоризонтални болта M3x12 на носача (±10 mm)
 tower_cap_h    = 2.0;                    // Горна стена на П-профила над гредата (Z = 59.0..61.0 mm)
+
+/* [Сглобяема надлъжна греда на 2 половини + втулка (за Prusa Mini 180x180 mm)] */
+joiner_len        = 36.0;  // Дължина на съединителната втулка в средата на рамата (Y = -18..+18 mm)
+joiner_clr        = 0.15;  // PETG хлабина на стена във втулката (отвор 5.30 x 8.55 mm за греда 5.0 x 8.0 mm)
+joiner_bridge_clr = 0.25;  // Допълнителен резерв отгоре за провисване на моста при PETG печат (4.50 mm чист мост)
+joiner_seam_gap   = 0.15;  // Хлабина на половина в челото при Y = 0 (0.30 mm общо -> точни 264.0 mm по болтовете)
+joiner_wall_in    = 2.5;   // Вътрешна стена на втулката (скрита глава M3x12, X = 28.85..31.35 mm, чисто от мотора)
+joiner_wall_out   = 3.0;   // Външна стена на втулката (резба M3, X = 36.65..39.65 mm)
+joiner_wall_bot   = 2.0;   // Долна стена на втулката (Z = 48.85..50.85 mm)
+joiner_wall_top   = 2.0;   // Горна стена на втулката (Z = 59.15..61.15 mm)
+joiner_bolt_y     = 11.0;  // Междуосие на 2x M3x12 болтовете във втулката (±11.0 mm)
+joiner_bore_chamf = 0.45;  // Входни 45° фаски в двата края на втулката и на челото на полугредата
 
 /* [Комбиниран пиньон 16T/17T и централна 90° конусна чашка (X=0, Y_ax = 25.85)] */
 bevel_m          = 0.90;
@@ -146,11 +161,12 @@ if (susp_view == 0) {
     translate([0,  wheelbase / 2, 0]) rotate([0, 0, 180]) axle_suspension_hardware(is_rear = true);
 }
 else if (susp_view == 1) {
+    for (i = [0 : 3])
+        translate([0, (i - 1.5) * 16.0, 0])
+            chassis_side_rail_half_print();
     for (sx = [-1, 1])
-        translate([sx * 24, 0, rail_t / 2])
-        rotate([0, 90, 0])
-        translate([-rail_x, 0, -(rail_z0 + rail_h / 2)])
-            chassis_side_rail(side = 1);
+        translate([sx * 26.0, -44.0, 0])
+            rail_joiner_sleeve_print();
 }
 else if (susp_view == 2) {
     translate([0, 0, -20.0])
@@ -189,11 +205,12 @@ else if (susp_view == 6) {
             upper_spring_tower_print();
 
     // 4x конзоли за пружини Spring Holding Bracket (2x предни + 2x задни къси, легнали на Z=0)
-    for (i = [0 : 1])
-        translate([-48 + i * 32, 24, 0])
+    sb_len = spring_bracket_param("total_length");
+    for (cx = [-54, -18])
+        translate([cx - sb_len / 2, 24, 0])
             spring_holding_bracket(is_rear = false);
-    for (i = [2 : 3])
-        translate([-48 + i * 32, 24, 0])
+    for (cx = [18, 54])
+        translate([cx - sb_len / 2, 24, 0])
             spring_holding_bracket(is_rear = true);
 }
 
@@ -509,31 +526,141 @@ module chassis_ladder_frame() {
     chassis_skid_and_crossmembers();
 }
 
-module chassis_side_rail(side = 1) {
-    x_pos = side * rail_x;
-    z_mid = rail_z0 + rail_h / 2;
+module chassis_side_rail_half(side = 1, dir = 1) {
+    x_pos    = side * rail_x;
+    z_mid    = rail_z0 + rail_h / 2;
+    y_start  = joiner_seam_gap;
+    half_len = rail_half_y - y_start; // 131.85 mm
+    c        = joiner_bore_chamf;
+    eps      = 0.01;
 
+    mirror([0, dir < 0 ? 1 : 0, 0])
     color("SteelBlue")
     difference() {
-        // Чиста плътна плоска надлъжна греда (Z = 51.0..59.0 mm, Y = -132..+132 mm, БЕЗ подпори!)
-        translate([x_pos - rail_t / 2, -rail_half_y, rail_z0])
-            cube([rail_t, 2 * rail_half_y, rail_h]);
-
-        // 2x проходни отвора ф3.4 mm при Y = ±105 ± 10 mm за стягане на П-образните носачи с M3x12
-        for (sy = [-1, 1]) {
-            y_ax = sy * wheelbase / 2;
-            for (dy = [-tower_bolt_dy, tower_bolt_dy])
-                translate([x_pos, y_ax + dy, z_mid])
-                rotate([0, 90, 0])
-                    cylinder(d = 3.4, h = rail_t + 2.0, center = true);
+        // Полугреда по +Y (Y = 0.15..132.0 mm, с 45° входна фаска на челото за лесно влизане във втулката)
+        union() {
+            hull() {
+                translate([x_pos - rail_t / 2 + c, y_start, rail_z0 + c])
+                    cube([rail_t - 2 * c, eps, rail_h - 2 * c]);
+                translate([x_pos - rail_t / 2, y_start + c, rail_z0])
+                    cube([rail_t, eps, rail_h]);
+            }
+            translate([x_pos - rail_t / 2, y_start + c, rail_z0])
+                cube([rail_t, half_len - c, rail_h]);
         }
 
-        // Олекотяващи отвори по надлъжната греда
-        for (y = [-78, -56, 56, 78])
+        // 2x проходни отвора ф3.4 mm при Y = 105 ± 10 mm за стягане на П-образните носачи с M3x12
+        for (dy = [-tower_bolt_dy, tower_bolt_dy])
+            translate([x_pos, wheelbase / 2 + dy, z_mid])
+            rotate([0, 90, 0])
+                cylinder(d = 3.4, h = rail_t + 2.0, center = true);
+
+        // Олекотяващи отвори по полугредата
+        for (y = [56, 78])
             translate([x_pos, y, z_mid])
             rotate([0, 90, 0])
                 cylinder(d = 4.0, h = rail_t + 2.0, center = true);
+
+        // Проходен отвор ф3.4 mm при Y = 11.0 mm за болта M3x12 на съединителната втулка
+        translate([x_pos, joiner_bolt_y, z_mid])
+        rotate([0, 90, 0])
+            cylinder(d = 3.4, h = rail_t + 2.0, center = true);
     }
+}
+
+module rail_joiner_sleeve(side = 1) {
+    x_bore_in  = (rail_x - rail_t / 2) - joiner_clr;                   // 31.35 mm
+    x_bore_out = (rail_x + rail_t / 2) + joiner_clr;                   // 36.65 mm
+    x_j_in     = x_bore_in - joiner_wall_in;                           // 28.85 mm
+    x_j_out    = x_bore_out + joiner_wall_out;                         // 39.65 mm
+    z_bore_bot = rail_z0 - joiner_clr;                                 // 50.85 mm
+    z_bore_top = rail_z0 + rail_h + joiner_clr + joiner_bridge_clr;    // 59.40 mm (+0.25 mm за моста при печат)
+    z_j_bot    = z_bore_bot - joiner_wall_bot;                         // 48.85 mm
+    z_j_top    = z_bore_top + joiner_wall_top;                         // 61.40 mm
+    z_mid      = rail_z0 + rail_h / 2;                                 // 55.00 mm
+    y_half     = joiner_len / 2;                                       // 18.00 mm
+    c          = joiner_bore_chamf;
+    roof_bevel = 0.40;                                                 // 45° скосяване на горните вътрешни ръбове (мост 4.50 mm)
+    eps        = 0.01;
+
+    mirror([side < 0 ? 1 : 0, 0, 0])
+    color("DodgerBlue")
+    difference() {
+        // Външно тяло на втулката (10.80 x 36.0 x 12.55 mm)
+        translate([x_j_in, -y_half, z_j_bot])
+            cube([x_j_out - x_j_in, joiner_len, z_j_top - z_j_bot]);
+
+        // Проходен правоъгълен канал 5.30 x 8.55 mm с 45° скосяване на горния мост (чист мост 4.50 mm)
+        translate([0, -(y_half + 1.0), 0])
+        rotate([-90, 0, 0])
+            linear_extrude(height = joiner_len + 2.0)
+                polygon([
+                    [x_bore_in, -z_bore_bot],
+                    [x_bore_out, -z_bore_bot],
+                    [x_bore_out, -(z_bore_top - roof_bevel)],
+                    [x_bore_out - roof_bevel, -z_bore_top],
+                    [x_bore_in + roof_bevel, -z_bore_top],
+                    [x_bore_in, -(z_bore_top - roof_bevel)]
+                ]);
+
+        // Входни 45° фаски в двата края на втулката (Y = ±18.0 mm)
+        for (sy = [-1, 1])
+            mirror([0, sy < 0 ? 1 : 0, 0])
+                hull() {
+                    translate([x_bore_in - c, y_half + eps, z_bore_bot - c])
+                        cube([x_bore_out - x_bore_in + 2 * c, eps, z_bore_top - z_bore_bot + 2 * c]);
+                    translate([x_bore_in, y_half - c, z_bore_bot])
+                        cube([x_bore_out - x_bore_in, eps, z_bore_top - z_bore_bot]);
+                }
+
+        // 2x хоризонтални отвора M3 (скрита глава отвътре в 2.5 mm стена -> проходен в гредата -> резба 3.0 mm отвън)
+        for (dy = [-joiner_bolt_y, joiner_bolt_y]) {
+            translate([x_j_in - 0.5, dy, z_mid])
+            rotate([0, 90, 0])
+                cylinder(d = 3.4, h = joiner_wall_in + 1.0);
+
+            translate([x_j_in - 0.05, dy, z_mid])
+            rotate([0, 90, 0])
+                cylinder(d1 = 5.5, d2 = 3.4, h = 1.70);
+
+            translate([x_bore_out - 0.5, dy, z_mid])
+            rotate([0, 90, 0])
+                cylinder(d = 2.65, h = joiner_wall_out + 1.0);
+            translate([x_bore_out - 0.05, dy, z_mid])
+            rotate([0, 90, 0])
+                cylinder(d1 = 3.45, d2 = 2.65, h = 0.45);
+        }
+    }
+}
+
+module chassis_side_rail(side = 1) {
+    chassis_side_rail_half(side = side, dir = -1);
+    chassis_side_rail_half(side = side, dir = 1);
+    rail_joiner_sleeve(side = side);
+}
+
+module chassis_side_rail_half_print() {
+    y_mid = (joiner_seam_gap + rail_half_y) / 2; // 66.075 mm -> центрирана по X [-65.925, +65.925]
+    translate([0, 0, rail_t / 2])
+    rotate([0, 90, 90])
+    translate([-rail_x, -y_mid, -(rail_z0 + rail_h / 2)])
+        chassis_side_rail_half(side = 1, dir = 1);
+}
+
+module rail_joiner_sleeve_print() {
+    x_mid = (rail_x - rail_t / 2 - joiner_clr - joiner_wall_in + rail_x + rail_t / 2 + joiner_clr + joiner_wall_out) / 2;
+    z_bot = rail_z0 - joiner_clr - joiner_wall_bot;
+    translate([0, 0, -z_bot])
+    rotate([0, 0, 90])
+    translate([-x_mid, 0, 0])
+        rail_joiner_sleeve(side = 1);
+}
+
+module chassis_side_rail_print() {
+    translate([0, 0, rail_t / 2])
+    rotate([0, 90, 0])
+    translate([-rail_x, 0, -(rail_z0 + rail_h / 2)])
+        chassis_side_rail(side = 1);
 }
 
 // П-образен горен носач за пружината (4 еднакви броя за четирите ъгъла на колата):
@@ -547,7 +674,8 @@ module upper_spring_tower() {
     z_rail_top = rail_z0 + rail_h;                       // 59.00 mm
     z_top      = z_rail_top + tower_cap_h;               // 61.00 mm
     z_cup_bot  = spring_upper_z - spring_rim_h;          // 47.00 mm (1.0 mm влизане на пружината)
-    z_waist    = spring_seat_z - (7.6 - 3.6) / 2;        // 53.50 mm (45° конусно легло -> ф3.6 мм)
+    cs_h       = (spring_bolt_head_d - spring_bolt_hole_d) / 2; // 1.20 mm (90° конусно легло ф5.4 -> ф3.0)
+    z_cs_bot   = spring_seat_z - cs_h;                   // 49.00 mm = spring_upper_z + spring_floor_t
     z_mid      = rail_z0 + rail_h / 2;                   // 55.00 mm
 
     color("DodgerBlue")
@@ -599,17 +727,21 @@ module upper_spring_tower() {
         translate([spring_x, 0, z_cup_bot - 0.5])
             cylinder(d = spring_cup_id, h = spring_rim_h + 0.5);
 
-        // Г) Двуконусен отвор за централния винт M3x20 (ф4.8 -> ф3.6 при Z = 48.00..53.50 mm)
-        translate([spring_x, 0, spring_upper_z - 0.05])
-            cylinder(d1 = 4.8, d2 = 3.6, h = z_waist - spring_upper_z + 0.10);
+        // Г) Точен проходен отвор ф3.0 mm (Z = 48.00..49.00 mm -> 1.00 mm легло)
+        translate([spring_x, 0, spring_upper_z - 0.10])
+            cylinder(d = spring_bolt_hole_d, h = (z_cs_bot - spring_upper_z) + 0.20);
 
-        // Д) 45° конусно легло за главата на M3x20 (ф3.6 -> ф7.6 при Z = 53.50..55.50 mm)
-        translate([spring_x, 0, z_waist - 0.05])
-            cylinder(d1 = 3.6, d2 = 7.6, h = (spring_seat_z - z_waist) + 0.10);
+        // Д) 90° конусно легло (45° на страна) за скрита глава ф5.4 mm (Z = 49.00..50.20 mm)
+        translate([spring_x, 0, z_cs_bot - 0.02])
+            cylinder(d1 = spring_bolt_hole_d, d2 = spring_bolt_head_d, h = cs_h + 0.04);
 
-        // Е) Горен цилиндричен джоб ф7.6 mm за главата и отвертка/шестогран (Z = 55.50..61.00 mm)
-        translate([spring_x, 0, spring_seat_z - 0.05])
-            cylinder(d = 7.6, h = (z_top - spring_seat_z) + 1.0);
+        // Е) Дълбок цилиндричен джоб ф5.4 mm откъм горната страна (Z = 50.20..61.00 mm)
+        translate([spring_x, 0, spring_seat_z - 0.02])
+            cylinder(d = spring_bolt_head_d, h = (z_top - spring_seat_z) + 1.0);
+
+        // Ж) Входна 45° фаска 0.35 mm при Z_top (Z_print = 0) срещу разплескване на първия слой
+        translate([spring_x, 0, z_top - 0.35])
+            cylinder(d1 = spring_bolt_head_d, d2 = spring_bolt_head_d + 0.80, h = 0.40);
     }
 }
 
@@ -678,9 +810,14 @@ module chassis_skid_and_crossmembers() {
             translate([-rail_x - rail_t / 2, sy * bumper_y - 3.0, rail_z0])
                 cube([2 * rail_x + rail_t, 6.0, rail_h]);
 
-        // Е) Горна площадка за батерия и електроника (Z = 59.0..61.5 mm -> ляга върху двете надлъжни греди!)
-        translate([-(rail_x + rail_t / 2), -46.0, rail_z0 + rail_h])
-            cube([2 * (rail_x + rail_t / 2), 92.0, 2.5]);
+        // Е) Горна площадка за батерия и електроника (Z = 59.0..61.5 mm, с изрези за съединителните втулки!)
+        difference() {
+            translate([-(rail_x + rail_t / 2), -46.0, rail_z0 + rail_h])
+                cube([2 * (rail_x + rail_t / 2), 92.0, 2.5]);
+            for (sx = [-1, 1])
+                translate([sx * (rail_x - rail_t / 2 - joiner_clr - joiner_wall_in + 5.0), 0, rail_z0 + rail_h + 1.25])
+                    cube([12.0, joiner_len + 1.0, 4.0], center = true);
+        }
     }
 }
 
