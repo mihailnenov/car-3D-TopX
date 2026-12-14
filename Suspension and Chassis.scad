@@ -81,15 +81,16 @@ spring_seat_z      = spring_upper_z + spring_floor_t + (spring_bolt_head_d - spr
 captive_screw_len  = 16.0;                                                                             // Стандартна дължина на водещия болт M3x16 (подходящ за 50.20 mm легло)
 
 /* [Надлъжна рама (Ladder Frame) + П-образни горни носачи на пружините] */
-rail_x         = 34.0;                   // Ос на плоските греди (31.5..36.5 mm, чисто от горния 4-link +0.50 mm)
+tower_offset_x = 9.40;                   // Отстояние от оста на пружината (43.40 mm) до оста на гредата
+rail_x         = spring_x + tower_offset_x; // 52.80 mm (гредите X = ±50.30..55.30 mm — широка рама, кулите обърнати навън)
 rail_t         = 5.0;                    // Дебелина на гредите по X
 rail_h         = 8.0;                    // Височина на гредите (Z = 51.0..59.0 mm)
 rail_z0        = spring_upper_z + 3.0;   // 51.00 mm (+3.0 mm над горната чашка на пружината)
 rail_half_y    = wheelbase / 2 + 27.0;   // 132.0 mm -> броните са при Y = ±129.0 mm
 bumper_y       = 129.0;
 tower_rail_clr = 0.10;                   // Хлабина по X в П-канала за гредата (5.20 mm канал за 5.00 mm греда)
-tower_wall_in  = 2.5;                    // Вътрешна стена на П-профила (X = 28.90..31.40 mm)
-tower_wall_out = 3.5;                    // Външна стена на П-профила (X = 36.60..40.10 mm, резба M3)
+tower_wall_in  = 2.5;                    // Външна стена на П-профила (скрита глава M3x12 отвън, X = 55.40..57.90 mm)
+tower_wall_out = 3.5;                    // Вътрешна стена на П-профила към пружината (резба M3, X = 46.70..50.20 mm)
 tower_bolt_dy  = 10.0;                   // Междуосие на двата хоризонтални болта M3x12 на носача (±10 mm)
 tower_cap_h    = 2.0;                    // Горна стена на П-профила над гредата (Z = 59.0..61.0 mm)
 
@@ -98,8 +99,8 @@ joiner_len        = 36.0;  // Дължина на съединителната �
 joiner_clr        = 0.15;  // PETG хлабина на стена във втулката (отвор 5.30 x 8.55 mm за греда 5.0 x 8.0 mm)
 joiner_bridge_clr = 0.25;  // Допълнителен резерв отгоре за провисване на моста при PETG печат (4.50 mm чист мост)
 joiner_seam_gap   = 0.15;  // Хлабина на половина в челото при Y = 0 (0.30 mm общо -> точни 264.0 mm по болтовете)
-joiner_wall_in    = 2.5;   // Вътрешна стена на втулката (скрита глава M3x12, X = 28.85..31.35 mm, чисто от мотора)
-joiner_wall_out   = 3.0;   // Външна стена на втулката (резба M3, X = 36.65..39.65 mm)
+joiner_wall_in    = 2.5;   // Вътрешна стена на втулката (скрита глава M3x12, X = 47.65..50.15 mm)
+joiner_wall_out   = 3.0;   // Външна стена на втулката (резба M3, X = 55.45..58.45 mm)
 joiner_wall_bot   = 2.0;   // Долна стена на втулката (Z = 48.85..50.85 mm)
 joiner_wall_top   = 2.0;   // Горна стена на втулката (Z = 59.15..61.15 mm)
 joiner_bolt_y     = 11.0;  // Междуосие на 2x M3x12 болтовете във втулката (±11.0 mm)
@@ -569,10 +570,10 @@ module chassis_side_rail_half(side = 1, dir = 1) {
 }
 
 module rail_joiner_sleeve(side = 1) {
-    x_bore_in  = (rail_x - rail_t / 2) - joiner_clr;                   // 31.35 mm
-    x_bore_out = (rail_x + rail_t / 2) + joiner_clr;                   // 36.65 mm
-    x_j_in     = x_bore_in - joiner_wall_in;                           // 28.85 mm
-    x_j_out    = x_bore_out + joiner_wall_out;                         // 39.65 mm
+    x_bore_in  = (rail_x - rail_t / 2) - joiner_clr;                   // 50.15 mm
+    x_bore_out = (rail_x + rail_t / 2) + joiner_clr;                   // 55.45 mm
+    x_j_in     = x_bore_in - joiner_wall_in;                           // 47.65 mm
+    x_j_out    = x_bore_out + joiner_wall_out;                         // 58.45 mm
     z_bore_bot = rail_z0 - joiner_clr;                                 // 50.85 mm
     z_bore_top = rail_z0 + rail_h + joiner_clr + joiner_bridge_clr;    // 59.40 mm (+0.25 mm за моста при печат)
     z_j_bot    = z_bore_bot - joiner_wall_bot;                         // 48.85 mm
@@ -664,13 +665,14 @@ module chassis_side_rail_print() {
 }
 
 // П-образен горен носач за пружината (4 еднакви броя за четирите ъгъла на колата):
-// обхваща гредата в П-канал (Z = 51.0..61.0 mm) + страничен цилиндър отвън (1.0 mm за пружината, отвор M3 по средата).
+// обхваща широката греда X = ±52.80 mm (Z = 51.0..61.0 mm) и поставя пружинния цилиндър навътре при X = ±43.40 mm.
+// Геометрията е идентична с вече принтирания детайл, завъртян на 180° навън.
 // Принтира се с главата надолу на плоската горна страна (Z_car = 61.00 -> Z_print = 0), 100% БЕЗ подпори.
 module upper_spring_tower() {
-    x_slot_in  = (rail_x - rail_t / 2) - tower_rail_clr; // 31.40 mm
-    x_slot_out = (rail_x + rail_t / 2) + tower_rail_clr; // 36.60 mm
-    x_u_in     = x_slot_in - tower_wall_in;              // 28.90 mm
-    x_u_out    = x_slot_out + tower_wall_out;            // 40.10 mm
+    x_slot_in  = (rail_x - rail_t / 2) - tower_rail_clr; // 50.20 mm
+    x_slot_out = (rail_x + rail_t / 2) + tower_rail_clr; // 55.40 mm
+    x_u_in     = x_slot_in - tower_wall_out;             // 46.70 mm (3.5 mm стена с резба M3 към пружината)
+    x_u_out    = x_slot_out + tower_wall_in;             // 57.90 mm (2.5 mm външна стена със скрита глава M3)
     z_rail_top = rail_z0 + rail_h;                       // 59.00 mm
     z_top      = z_rail_top + tower_cap_h;               // 61.00 mm
     z_cup_bot  = spring_upper_z - spring_rim_h;          // 47.00 mm (1.0 mm влизане на пружината)
@@ -681,13 +683,13 @@ module upper_spring_tower() {
     color("DodgerBlue")
     difference() {
         union() {
-            // 1. Външен блок на П-образния профил (Z = 51.0..61.0 mm, X = 28.90..40.10 mm)
+            // 1. Външен блок на П-образния профил (Z = 51.0..61.0 mm, X = 46.70..57.90 mm)
             translate([x_u_in, -14.0, rail_z0])
                 cube([x_u_out - x_u_in, 28.0, z_top - rail_z0]);
 
-            // 2. Плътен преход от външната стена на П-профила до страничния цилиндър
+            // 2. Плътен преход от вътрешната стена на П-профила до пружинния цилиндър (X = 43.40 mm)
             hull() {
-                translate([x_slot_out, -6.0, rail_z0])
+                translate([x_u_in, -6.0, rail_z0])
                     cube([tower_wall_out, 12.0, z_top - rail_z0]);
                 translate([spring_x, 0, rail_z0])
                     cylinder(d = spring_cup_od, h = z_top - rail_z0);
@@ -702,24 +704,24 @@ module upper_spring_tower() {
         translate([x_slot_in, -15.0, rail_z0 - 1.0])
             cube([x_slot_out - x_slot_in, 30.0, rail_h + 1.0]);
 
-        // Б) 2x хоризонтални отвора M3 (скрита глава отвътре в 2.5 mm стена -> проходен в рамата -> резба 3.5 mm отвън)
+        // Б) 2x хоризонтални отвора M3 (скрита глава отвън в 2.5 mm стена -> проходен в рамата -> резба 3.5 mm към пружината)
         for (dy = [-tower_bolt_dy, tower_bolt_dy]) {
-            // Проходен отвор ф3.4 mm през вътрешната стена
-            translate([x_u_in - 0.5, dy, z_mid])
+            // Проходен отвор ф3.4 mm през външната стена (X = 55.40..57.90 mm)
+            translate([x_slot_out - 0.5, dy, z_mid])
             rotate([0, 90, 0])
                 cylinder(d = 3.4, h = tower_wall_in + 1.0);
 
-            // Скрита конусна фаска M3 на вътрешната стена (при X = 28.90 mm)
-            translate([x_u_in - 0.05, dy, z_mid])
-            rotate([0, 90, 0])
+            // Скрита конусна фаска M3 на външната стена (влиза откъм X = 57.90 mm навътре)
+            translate([x_u_out + 0.05, dy, z_mid])
+            rotate([0, -90, 0])
                 cylinder(d1 = 5.5, d2 = 3.4, h = 1.70);
 
-            // Отвор ф2.65 mm за резба M3 във външната стена + водеща фаска
-            translate([x_slot_out - 0.5, dy, z_mid])
+            // Отвор ф2.65 mm за резба M3 във вътрешната стена (X = 46.70..50.20 mm) + водеща фаска откъм гредата
+            translate([x_u_in - 0.5, dy, z_mid])
             rotate([0, 90, 0])
                 cylinder(d = 2.65, h = tower_wall_out + 1.0);
-            translate([x_slot_out - 0.05, dy, z_mid])
-            rotate([0, 90, 0])
+            translate([x_slot_in + 0.05, dy, z_mid])
+            rotate([0, -90, 0])
                 cylinder(d1 = 3.45, d2 = 2.65, h = 0.45);
         }
 
@@ -747,7 +749,8 @@ module upper_spring_tower() {
 
 module upper_spring_tower_print() {
     z_top = rail_z0 + rail_h + tower_cap_h; // 61.00 mm
-    translate([-(rail_x + 5.0), 0, z_top])
+    x_mid = (spring_x - spring_cup_od / 2 + rail_x + rail_t / 2 + tower_rail_clr + tower_wall_in) / 2; // 47.775 mm
+    translate([-x_mid, 0, z_top])
     rotate([180, 0, 0])
         upper_spring_tower();
 }
