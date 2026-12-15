@@ -24,7 +24,7 @@
 //   Z = 0    : земя (ос на колелата Z = 21.50, рама Z = 51..59 mm при статичен клиренс)
 // ============================================================================
 
-$fn = 72;
+$fn = 120;
 
 /* [Избор на изглед] */
 // 0 = Пълна сглобка с анимация (завиване + ход на окачването + полупрозрачна рама/диф/шенкели)
@@ -75,22 +75,22 @@ cms_pin_y          = -26.00;                             // -8.00 mm пред о
 cms_pin_d          = 3.80;                               // Диаметър на вертикалния щифт към щангите
 cms_arm_pin_d      = 4.00;                               // Хоризонтален щифт 4.00 mm за плътно набиване в Shenkel.scad
 cms_arm_pin_l      = 8.00;                               // Дължина (= 8.0 mm дебелина на рамото в Shenkel.scad)
-cms_pin_z_bot      = 26.00;                              // Горна повърхност на рафта (+0.50 mm над рамото на шенкела 25.50)
+cms_pin_z_bot      = 27.50;                              // Горна опора на щифта (+6.00 mm над оста на шенкела -> здрав плътен корпус + хоризонтална дълга щанга)
 
-cms_tie_t          = 3.40;                               // Дебелина на съединителната щанга (Z = 26.20..29.60, център 27.90)
-cms_tie_z          = 27.90;
+cms_tie_t          = 3.40;                               // Дебелина на съединителната щанга (Z = 27.70..31.10, център 29.40)
+cms_tie_z          = 29.40;
 cms_drag_collar_h  = 0.40;                               // Дистанционна шайба под дългата щанга на десния щифт
-cms_drag_t         = 3.60;                               // Дебелина на дългата щанга (Z = 30.00..33.60, център 31.80)
-cms_drag_z         = 31.80;
-cms_pin_h_l        = 4.60;                               // Ляв щифт (Z = 26.00..30.60 mm) -> носи само tie rod
-cms_pin_h_r        = 8.80;                               // Десен щифт (Z = 26.00..34.80 mm) -> носи tie rod + drag link
+cms_drag_t         = 3.60;                               // Дебелина на дългата щанга (Z = 31.50..35.10, център 33.30)
+cms_drag_z         = 33.30;
+cms_pin_h_l        = 4.60;                               // Ляв щифт (Z = 27.50..32.10 mm) -> носи само tie rod
+cms_pin_h_r        = 8.80;                               // Десен щифт (Z = 27.50..36.30 mm) -> носи tie rod + drag link
 
 cms_tie_len        = 2 * (cms_kp_x - cms_pin_dx);        // 105.730 mm
 cms_drag_len       = norm([
     (cms_kp_x - cms_pin_dx) - cms_servo_x,
     cms_pin_y - (cms_servo_y - cms_horn_l),
     cms_drag_z - cms_z_horn
-]);                                                      // 59.584 mm
+]);                                                      // 59.522 mm
 
 
 // ============================================================================
@@ -103,8 +103,8 @@ else if (cms_view == 2) cms_servo_crossmember_print();
 else if (cms_view == 3) cms_tie_rod_print();
 else if (cms_view == 4) cms_drag_link_print();
 else if (cms_view == 5) {
-    translate([-14, 0, 0]) cms_knuckle_adapter_print(side = -1);
-    translate([ 14, 0, 0]) cms_knuckle_adapter_print(side =  1);
+    translate([-17, 0, 0]) cms_knuckle_adapter_print(side = -1);
+    translate([ 17, 0, 0]) cms_knuckle_adapter_print(side =  1);
 }
 
 
@@ -362,7 +362,7 @@ module cms_tie_rod_print() {
 
 // ============================================================================
 // ДЕТАЙЛ 3: ДЪЛГА ЩАНГА ОТ СЕРВОТО ДО ДЕСНИЯ ШЕНКЕЛ (DRAG LINK, 1 брой)
-// Дължина по центрове 77.107 mm. Двата отвора са с двуконусно разширение ("пясъчен
+// Дължина по центрове 59.522 mm. Двата отвора са с двуконусно разширение ("пясъчен
 // часовник" 45° отгоре и отдолу), за да поемат ±12° наклон при ход на пружините
 // БЕЗ сферични ябълковидни болтове и БЕЗ заклинване!
 // Към шенкела: отвор ф4.15 + долна дистанционна шайба 0.40 mm над tie rod.
@@ -412,66 +412,143 @@ module cms_drag_link_print() {
 
 
 // ============================================================================
-// ДЕТАЙЛ 4 & 5: НОСАЧИ ЗА ШЕНКЕЛА С ф4.00 mm ЩИФТ (БЕЗ БОЛТ И ГАЙКА, L и R)
-// Левият има по-къс вертикален щифт (само за tie rod), десният по-висок (и за drag link).
-// Принтира се легнал на вътрешната си плоска стена (X_local = -6.80 -> Z_print = 0), БЕЗ подпори.
+// ДЕТАЙЛ 4 & 5: МОНОЛИТНИ НОСАЧИ ЗА ШЕНКЕЛА С ПЪЛЕН П-ОБХВАТ И ф4.00 mm ЩИФТ (L и R)
+// Обхващат целия профил на рамото в Shenkel.scad (8.0 mm ширина, стена 2.40 mm) и се
+// сливат в едно цяло с масивния преден блок под вертикалния щифт ф3.80 mm (с 45° корен).
+// Принтират се легнали на вътрешната си плоска стена (X_local = -6.80 -> Z_print = 0), БЕЗ подпори.
 // Локални координати (side = 1 -> ДЕСЕН): (0, 0, 0) е отворът ф4.0 на Shenkel.scad (Z_car = 21.50).
 // ============================================================================
+// Точен 2D профил на рамото на Shenkel.scad в равнината на rotate([0, 90, 0]) (x_2d = -Z_local, y_2d = Y_local)
+module _cms_knuckle_arm_2d(r_off = 0) {
+    offset(r = r_off)
+    hull() {
+        circle(d = 8.0);
+        translate([0, cms_arm_l]) circle(d = 22.0);
+    }
+}
+
+// Външен контур на плътния П-обхват около шенкела (равномерна стена 2.40 mm, изрязан отгоре за просвет на tie rod при ±35°)
+module _cms_adapter_sleeve_2d(sleeve_clr, sleeve_wall, y_back, deck_z) {
+    y_ramp0 = -1.60;
+    intersection() {
+        _cms_knuckle_arm_2d(r_off = sleeve_clr + sleeve_wall);
+        polygon([
+            [-deck_z, -15.0],
+            [ 12.0,   -15.0],
+            [ 12.0,   y_back],
+            [ -9.50,  y_back],
+            [ -9.50,  y_ramp0 + (9.50 - deck_z) / 1.2],
+            [-deck_z, y_ramp0]
+        ]);
+    }
+}
+
+// Монолитен обединен профил: П-обхват + масивен скосен преден нос под вертикалния щифт (плосък горен дек до Y=-10.80)
+module _cms_adapter_body_2d(sleeve_clr, sleeve_wall, y_back, deck_z, nose_y_front) {
+    union() {
+        _cms_adapter_sleeve_2d(sleeve_clr, sleeve_wall, y_back, deck_z);
+        hull() {
+            // Задна котва в цялата височина на П-обхвата
+            intersection() {
+                _cms_adapter_sleeve_2d(sleeve_clr, sleeve_wall, y_back, deck_z);
+                translate([-deck_z, -15.0]) square([20.0, 15.0 - 1.60]);
+            }
+            // Горен преден ръб: плосък дек на Z_local = deck_z (+5.70) чак до Y = -10.80 (+0.90 mm пред щифта!)
+            translate([-(deck_z - 0.60), nose_y_front + 0.60])
+                circle(r = 0.60);
+            // Долен преден ръб на носа (4.0 mm висок при върха, прелива диагонално до долната стена на шенкела)
+            translate([-(deck_z - 4.00) - 1.50, nose_y_front + 1.50])
+                circle(r = 1.50);
+        }
+    }
+}
+
 module cms_knuckle_adapter(side = 1) {
-    arm_in_x    = -4.0;
-    bed_x       = -6.80;
-    base_z      = -6.00;
-    pin_base_z  = cms_pin_z_bot - cms_wheel_z;         // +4.50 mm (Z_car = 26.00)
-    pin_local_x = -cms_pin_dx;                         // -5.05 mm (X0 = ±52.865 mm)
-    pin_local_y = cms_pin_y - (-cms_arm_l);            // -8.00 mm пред отвора на шенкела
-    pin_h       = side > 0 ? cms_pin_h_r : cms_pin_h_l;
-    arm_chamf   = 0.50;
-    pin_chamf   = 0.45;
+    arm_in_x     = -4.0;
+    arm_out_x    =  4.0;
+    bed_x        = -6.80;
+    nose_x_max   = -1.30;                                // 5.50 mm широк преден блок (+1.85 mm отвъд +X ръба на щифта -3.15)
+    nose_y_front = -11.40;                               // +1.50 mm пред -Y ръба на щифта (-9.90)
+    y_back       =  2.50;                                // Обхваща шенкела до Y=+2.50 (механичен клин по наклона 22.9°)
+    sleeve_clr   =  0.18;                                // Стегната хлабина около Shenkel.scad без луфт
+    sleeve_wall  =  2.40;                                // Плътни 2.40 mm стени на П-обхвата
+    pin_base_z   = cms_pin_z_bot - cms_wheel_z;          // +6.00 mm (Z_car = 27.50)
+    deck_z       = pin_base_z - 0.30;                    // +5.70 mm (плосък дек + 0.50 mm 45° конусна фаска в корена на щифта)
+    pin_local_x  = -cms_pin_dx;                          // -5.05 mm (X0 = ±52.865 mm)
+    pin_local_y  = cms_pin_y - (-cms_arm_l);             // -8.00 mm пред отвора на шенкела
+    pin_h        = side > 0 ? cms_pin_h_r : cms_pin_h_l;
+    arm_chamf    = 0.50;
+    pin_chamf    = 0.45;
+    fillet_h     = 0.50;                                 // 45° конусен преход ф4.80 -> ф3.80 в корена (Z_local = 5.70..6.20)
 
     mirror([side < 0 ? 1 : 0, 0, 0])
     color("DarkCyan")
     difference() {
-        intersection() {
-            translate([bed_x, -20, -15])
-                cube([30, 35, 40]);
+        union() {
+            // Основно монолитно тяло + П-обхват + вертикален щифт, с изрязано легло за рамото на шенкела
+            difference() {
+                intersection() {
+                    translate([bed_x, -20, -15])
+                        cube([30, 35, 45]);
 
-            union() {
-                // А) Вътрешна монтажна стена до лицето на шенкела
-                translate([bed_x, -4.15, base_z])
-                    cube([arm_in_x - bed_x, 8.15, 12.0]);
+                    union() {
+                        // А) Монолитна вътрешна стена + масивен скосен преден блок под щифта (X = -6.80..-1.30, 5.50 mm)
+                        translate([bed_x, 0, 0])
+                        rotate([0, 90, 0])
+                            linear_extrude(height = nose_x_max - bed_x)
+                                _cms_adapter_body_2d(sleeve_clr, sleeve_wall, y_back, deck_z, nose_y_front);
 
-                // Б) Плътен щифт ф4.00 x 8.00 mm за набиване в шенкела (БЕЗ болт и гайка)
-                translate([arm_in_x - 0.1, 0, 0])
-                rotate([0, 90, 0]) {
-                    cylinder(d = cms_arm_pin_d, h = cms_arm_pin_l - arm_chamf + 0.1);
-                    translate([0, 0, cms_arm_pin_l - arm_chamf + 0.1])
-                        cylinder(d1 = cms_arm_pin_d, d2 = cms_arm_pin_d - 2 * arm_chamf, h = arm_chamf);
-                }
+                        // Б) Пълноширочинен П-обхват около рамото на шенкела (X = -6.80..+4.00, покрива целите 8.0 mm!)
+                        translate([bed_x, 0, 0])
+                        rotate([0, 90, 0])
+                            linear_extrude(height = arm_out_x - bed_x)
+                                _cms_adapter_sleeve_2d(sleeve_clr, sleeve_wall, y_back, deck_z);
 
-                // В) Горна и долна челюст, обхващащи рамото на шенкела (спират завъртането)
-                for (sz = [-1, 1]) {
-                    z_jaw = sz > 0 ? 4.15 : base_z;
-                    translate([arm_in_x - 0.1, -4.15, z_jaw])
-                        cube([4.60, 3.35, 6.00 - 4.15]);
-                }
-
-                // Г) Преден горен носещ рафт над рамото (Z_local = +2.10..+4.50 -> +0.16 mm чисто над шенкела!)
-                translate([bed_x, 0, 0])
-                rotate([0, 90, 0])
-                    linear_extrude(height = (pin_local_x + cms_pin_d / 2) - bed_x)
+                        // В) Плавно 3D диагонално ребро, сливащо предния блок (X=-1.30) с челото на П-обхвата (X=+4.00)
+                        //    (стеснява се нагоре по Z_print -> 0° надвес, 100% без подпори!)
                         hull() {
-                            translate([-pin_base_z, -3.50])
-                                square([2.40, 3.0]);
-                            translate([-(pin_base_z - 1.20), pin_local_y])
-                                circle(d = 2.40);
+                            translate([nose_x_max - 0.1, 0, 0])
+                            rotate([0, 90, 0])
+                                linear_extrude(height = 0.1)
+                                    intersection() {
+                                        _cms_adapter_body_2d(sleeve_clr, sleeve_wall, y_back, deck_z, nose_y_front);
+                                        translate([-deck_z, -9.80]) square([20.0, 9.80 - 1.60]);
+                                    }
+                            translate([arm_out_x - 0.1, 0, 0])
+                            rotate([0, 90, 0])
+                                linear_extrude(height = 0.1)
+                                    intersection() {
+                                        _cms_adapter_sleeve_2d(sleeve_clr, sleeve_wall, y_back, deck_z);
+                                        translate([-deck_z, -7.00]) square([20.0, 7.00 - 1.60]);
+                                    }
                         }
 
-                // Д) Вертикален щифт ф3.80 mm нагоре за щангите
-                translate([pin_local_x, pin_local_y, pin_base_z - 0.05]) {
-                    cylinder(d = cms_pin_d, h = pin_h - pin_chamf + 0.05);
-                    translate([0, 0, pin_h - pin_chamf + 0.05])
-                        cylinder(d1 = cms_pin_d, d2 = cms_pin_d - 2 * pin_chamf, h = pin_chamf);
+                        // Г) Вертикален щифт ф3.80 mm с вкоренена основа + 45° конусен преход ф4.80->ф3.80 в корена
+                        translate([pin_local_x, pin_local_y, deck_z - 0.50]) {
+                            cylinder(d = cms_pin_d + 2 * fillet_h, h = 0.50);
+                            translate([0, 0, 0.50])
+                                cylinder(d1 = cms_pin_d + 2 * fillet_h, d2 = cms_pin_d, h = fillet_h);
+                            translate([0, 0, 0.50])
+                                cylinder(d = cms_pin_d, h = (pin_base_z - deck_z) + pin_h - pin_chamf);
+                            translate([0, 0, 0.50 + (pin_base_z - deck_z) + pin_h - pin_chamf])
+                                cylinder(d1 = cms_pin_d, d2 = cms_pin_d - 2 * pin_chamf, h = pin_chamf);
+                        }
+                    }
                 }
+
+                // Точен джоб за рамото на Shenkel.scad (само за X >= -4.00 -> оставя 2.80 mm плътна вътрешна стена)
+                translate([arm_in_x, 0, 0])
+                rotate([0, 90, 0])
+                    linear_extrude(height = arm_out_x - arm_in_x + 1.0)
+                        _cms_knuckle_arm_2d(r_off = sleeve_clr);
+            }
+
+            // Д) Плътен щифт ф4.00 x 8.00 mm (добавен СЛЕД джоба, вкоренен 1.0 mm във вътрешната стена)
+            translate([arm_in_x - 1.0, 0, 0])
+            rotate([0, 90, 0]) {
+                cylinder(d = cms_arm_pin_d, h = cms_arm_pin_l - arm_chamf + 1.0);
+                translate([0, 0, cms_arm_pin_l - arm_chamf + 1.0])
+                    cylinder(d1 = cms_arm_pin_d, d2 = cms_arm_pin_d - 2 * arm_chamf, h = arm_chamf);
             }
         }
 
@@ -483,7 +560,7 @@ module cms_knuckle_adapter(side = 1) {
 }
 
 module cms_knuckle_adapter_print(side = 1) {
-    translate([0, 3.0, 6.80])
+    translate([0, 4.45, 6.80])
     rotate([0, side < 0 ? 90 : -90, 0])
         cms_knuckle_adapter(side = side);
 }
@@ -671,7 +748,7 @@ module cms_print_plate() {
     // Ред 3 (Y = -13): Щанга от сервото до десния шенкел с двуконусни отвори (66.6 x 7.6 mm)
     translate([0, -13, 0]) cms_drag_link_print();
 
-    // Ред 4 (Y = -32): Два носача с 4 mm щифт (L = 15.1 x 13.9, R = 19.3 x 13.9 mm)
+    // Ред 4 (Y = -32): Два монолитни носача с П-обхват и ф4 mm щифт (L = 18.8 x 13.9, R = 23.0 x 13.9 mm)
     translate([-20, -32, 0]) cms_knuckle_adapter_print(side = -1);
     translate([ 20, -32, 0]) cms_knuckle_adapter_print(side =  1);
 }
