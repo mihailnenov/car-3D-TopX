@@ -5,7 +5,7 @@
 //   - Front Axle Stand.scad        -> преден завиващ мост (диференциал + стойка + шенкели + колела)
 //   - Rear Axle Stand.scad         -> заден незавиващ мост (диференциал + стойка + 2x 6700 + колела)
 //   - Suspension and Chassis.scad  -> рама, 4-link щанги, пружини Ф8x10, 90° конусни редуктори,
-//                                     централен мотор 370 + раздатка 2:1 + кардани
+//                                     централен мотор 370 + раздатка 2:1 + кардани + CMS кормилна система MG90S
 // ============================================================================
 
 use <diferential-small/Front Axle Stand.scad>
@@ -21,7 +21,7 @@ $fn = 90;
 view_mode = 0;
 
 /* [Управление на модела] */
-steer_deg    = 0;     // [-30 : 1 : 30] Ъгъл на завиване на предните колела
+steer_deg    = 0;     // [-25 : 1 : 25] Ъгъл на завиване на предните колела
 susp_front   = 0;     // [-1.0 : 0.5 : 4.0] Ход на предното окачване (+ нагоре / свиване)
 susp_rear    = 0;     // [-1.0 : 0.5 : 4.0] Ход на задното окачване (+ нагоре / свиване)
 show_chassis = true;  // true = показва рамата, 4-link окачването, пружините, мотора, раздатката и карданите
@@ -61,7 +61,7 @@ module car_4x4_assembly(cutaway = false, exploded = false) {
 
             if (show_stand)
                 translate([0, -wb / 2, susp_front])
-                    axle_suspension_hardware(is_rear = false);
+                    axle_suspension_hardware(is_rear = false, steer = steer_deg);
 
             // 2. ЗАДЕН НЕЗАВИВАЩ МОСТ (Y = +wheelbase / 2, завъртян на 180° с пиньона напред)
             translate([0, wb / 2, susp_rear])
@@ -79,9 +79,9 @@ module car_4x4_assembly(cutaway = false, exploded = false) {
                 rotate([0, 0, 180])
                     axle_suspension_hardware(is_rear = true);
 
-            // 3. РАМА, 4-LINK ОКАЧВАНЕ, ПРУЖИНИ Ф8x10, 90° КОРОННИ РЕДУКТОРИ, МОТОР И РАЗДАТКА
+            // 3. РАМА, 4-LINK ОКАЧВАНЕ, ПРУЖИНИ Ф8x10, 90° КОРОННИ РЕДУКТОРИ, МОТОР И РАЗДАТКА + CMS КОРМИЛНА СТОЙКА
             if (show_chassis && !exploded)
-                full_chassis_and_suspension(susp_f = susp_front, susp_r = susp_rear);
+                full_chassis_and_suspension(susp_f = susp_front, susp_r = susp_rear, steer = steer_deg);
         }
 
         if (cutaway)
