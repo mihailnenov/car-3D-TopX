@@ -11,6 +11,7 @@
 use <diferential-small/Front Axle Stand.scad>
 use <diferential-small/Rear Axle Stand.scad>
 use <Suspension and Chassis.scad>
+use <Volvo XC90 Body.scad>
 
 $fn = 90;
 
@@ -27,9 +28,18 @@ susp_rear    = 0;     // [-1.0 : 0.5 : 4.0] Ход на задното окач�
 show_chassis = true;  // true = показва рамата, 4-link окачването, пружините, мотора, раздатката и карданите
 show_stand   = true;  // true = показва стойките на мостовете и конзолите за пружини/4-link
 show_wheels  = true;  // true = показва полуоските, главините, джантите и гумите
+show_body    = true;  // true = показва купето Volvo XC90 (модули + врати + таван)
+show_windows = true;  // true = показва стъклата на купето
+show_roof    = true;  // true = показва сваляемия таван и релсите
+door_fl_deg  = 0;     // [0 : 1 : 75] Отваряне на предна лява врата [deg]
+door_fr_deg  = 0;     // [0 : 1 : 75] Отваряне на предна дясна врата [deg]
+door_rl_deg  = 0;     // [0 : 1 : 75] Отваряне на задна лява врата [deg]
+door_rr_deg  = 0;     // [0 : 1 : 75] Отваряне на задна дясна врата [deg]
 show_ground  = true;  // true = показва земята (320 x 360 mm)
 
-wb = chassis_param("wheelbase"); // 210.0 mm
+wb        = chassis_param("wheelbase"); // 210.0 mm
+tire_d    = 56.0; // LEGO 56x26 гуми (OD 56.0 mm, ширина 26.0 mm)
+tire_lift = tire_d / 2 - chassis_param("wheel_axis_h"); // +6.50 mm, за да лежат гумите точно на Z = 0
 
 
 // ============================================================================
@@ -47,6 +57,7 @@ else if (view_mode == 2) car_4x4_assembly(cutaway = false, exploded = true);
 
 module car_4x4_assembly(cutaway = false, exploded = false) {
     difference() {
+        translate([0, 0, tire_lift])
         union() {
             // 1. ПРЕДЕН ЗАВИВАЩ МОСТ (Y = -wheelbase / 2)
             translate([0, -wb / 2, susp_front])
@@ -82,10 +93,22 @@ module car_4x4_assembly(cutaway = false, exploded = false) {
             // 3. РАМА, 4-LINK ОКАЧВАНЕ, ПРУЖИНИ Ф8x10, 90° КОРОННИ РЕДУКТОРИ, МОТОР И РАЗДАТКА + CMS КОРМИЛНА СТОЙКА
             if (show_chassis && !exploded)
                 full_chassis_and_suspension(susp_f = susp_front, susp_r = susp_rear, steer = steer_deg);
+
+            // 4. КУПЕ VOLVO XC90 (ПРЕДЕН, СРЕДЕН, ЗАДЕН МОДУЛ + ТАВАН + 4 ВРАТИ НА ПАНТИ + СТЪКЛА)
+            if (show_body)
+                xc90_full_body(
+                    door_fl      = door_fl_deg,
+                    door_fr      = door_fr_deg,
+                    door_rl      = door_rl_deg,
+                    door_rr      = door_rr_deg,
+                    show_windows = show_windows,
+                    show_roof    = show_roof,
+                    exploded     = exploded
+                );
         }
 
         if (cutaway)
-            translate([0, -180, -10]) cube([160, 360, 180]);
+            translate([0, -180, -10]) cube([160, 360, 200]);
     }
 
     // ЗЕМЯ под цялата 4x4 кола (320 x 360 mm)

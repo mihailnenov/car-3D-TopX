@@ -61,14 +61,15 @@ brg_mr128_w   = dogbone_param("brg_mr128_w");   // 3.5
 
 hub_kingpin_z = hub_param("cup_len") / 2;     // 4.0
 hub_face_z    = hub_param("face_z");          // 33.0
-wheel_d       = 43.0;
+tire_d        = 56.0;                         // Истинска гума LEGO 56x26 (OD = 56.0 mm)
+tire_w        = 26.0;                         // Истинска гума LEGO 56x26 (ширина = 26.0 mm)
 drum_bottom_t = 3.0;
 drum_w        = 20.0;
 drum_board_t  = 2.0;
 drum_cone_h   = 0.8;
 drum_bed_d    = 27.0;
 
-wheel_axis_h  = wheel_d / 2;                  // 21.50
+wheel_axis_h  = 21.50;                        // Вътрешна базова височина на оста (не променяме геометрията на моста!)
 diff_axis_h   = wheel_axis_h + a_final;       // 36.155
 kingpin_z     = fd_z0 + fd_w - dogbone_len;   // -43.915 (локално)
 kingpin_d     = carrier_gap / 2 - kingpin_z;  // 57.915 mm от центъра
@@ -114,7 +115,7 @@ else if (view_mode == 9) diff_bearing_cap_print();
 
 module front_ground_plane() {
     color("DarkOliveGreen", 0.25)
-    translate([-125, -125, -1])
+    translate([-125, -125, wheel_axis_h - tire_d / 2 - 1])
         cube([250, 250, 1]);
 }
 
@@ -232,12 +233,22 @@ module front_final_drive_side(exploded = false, shaft_rot = 0, steer = 0,
                 color("DimGray")
                     wheel_drum_symmetrical();
 
-                color("DarkSlateGray", 0.45)
-                translate([0, 0, drum_board_t + drum_cone_h])
+                color("DarkSlateGray", 0.55)
+                translate([0, 0, -(tire_w - drum_w) / 2])
                     difference() {
-                        cylinder(d = wheel_d, h = drum_w - 2 * (drum_board_t + drum_cone_h));
+                        union() {
+                            cylinder(d1 = tire_d - 5.0, d2 = tire_d, h = 3.0);
+                            translate([0, 0, 3.0])
+                                cylinder(d = tire_d, h = tire_w - 6.0);
+                            translate([0, 0, tire_w - 3.0])
+                                cylinder(d1 = tire_d, d2 = tire_d - 5.0, h = 3.0);
+                        }
                         translate([0, 0, -1])
-                            cylinder(d = drum_bed_d + 0.1, h = drum_w);
+                            cylinder(d = drum_bed_d + 0.2, h = tire_w + 2);
+                        translate([0, 0, (tire_w - drum_w) / 2 - 0.1])
+                            cylinder(d = 30.2, h = drum_board_t + drum_cone_h + 0.1);
+                        translate([0, 0, (tire_w + drum_w) / 2 - (drum_board_t + drum_cone_h)])
+                            cylinder(d = 30.2, h = drum_board_t + drum_cone_h + 0.1);
                     }
             }
         }

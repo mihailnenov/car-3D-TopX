@@ -135,13 +135,14 @@ rear_wg_shoulder_h = dogbone_param("wg_shoulder_h");
 rear_brg_mr128_w   = dogbone_param("brg_mr128_w");
 rear_hub_kingpin_z = hub_param("cup_len") / 2;     // 4.0
 rear_kingpin_z     = -kingpin_from_center + rear_carrier_gap / 2; // -43.915
-rear_wheel_d       = 43.0;
+rear_tire_d        = 56.0; // Истинска гума LEGO 56x26 (OD = 56.0 mm)
+rear_tire_w        = 26.0; // Истинска гума LEGO 56x26 (ширина = 26.0 mm)
 rear_drum_bottom_t = 3.0;
 rear_drum_w        = 20.0;
 rear_drum_board_t  = 2.0;
 rear_drum_cone_h   = 0.8;
 rear_drum_bed_d    = 27.0;
-rear_wheel_axis_h  = rear_wheel_d / 2;             // 21.50
+rear_wheel_axis_h  = 21.50; // Вътрешна базова височина на оста (не променяме геометрията на моста!)
 rear_diff_axis_h   = rear_wheel_axis_h + rear_a_final; // 36.155
 
 
@@ -164,7 +165,7 @@ if (rear_view == 5) {
                        show_stand_opt = show_stand, show_wheels_opt = show_wheels);
     if (show_ground)
         color("DarkOliveGreen", 0.25)
-        translate([-120, -60, -1])
+        translate([-120, -60, rear_wheel_axis_h - rear_tire_d / 2 - 1])
             cube([240, 120, 1]);
 }
 if (rear_view == 6) stand_center_plate_print();
@@ -486,66 +487,7 @@ module chassis_rear_wheel_bearing_blocks() {
 // ============================================================================
 // 3. ЗАДНА ГЛАВИНА (БЕЗ ЧАШКА) И ПРАВА ПОЛУОСКА
 // ============================================================================
-module rear_wheel_hub() {
-    top_z = hub_cup_len + hub_neck_len + hub_base_len; // 33.0 mm
-    color("SteelBlue")
-    difference() {
-        union() {
-            // Секция 1: вал ф10.10 mm за двата лагера 6700 (Z = 0..8 mm)
-            cylinder(d = hub_cup_od, h = hub_cup_len);
 
-            // Секция 2: шийка ф12.0 mm с праг на Z = 8.0 mm (Z = 8..23 mm)
-            translate([0, 0, hub_cup_len])
-                cylinder(d = hub_neck_od, h = hub_neck_len);
-
-            // Секция 3: основа ф22.0 mm с 45° конус (Z = 23..33 mm)
-            translate([0, 0, hub_cup_len + hub_neck_len]) {
-                cylinder(d1 = hub_neck_od, d2 = hub_base_od, h = hub_cone_h);
-                translate([0, 0, hub_cone_h])
-                    cylinder(d = hub_base_od, h = hub_base_len - hub_cone_h);
-            }
-
-            // Централен водач ф5.80 mm на челото
-            translate([0, 0, top_z]) {
-                cylinder(d = 5.80, h = 2.4);
-                translate([0, 0, 2.4])
-                    cylinder(d1 = 5.80, d2 = 5.20, h = 0.6);
-            }
-
-            // 3x Водещи "Pill" пинове за барабана
-            for (i = [0 : 2]) {
-                rotate([0, 0, i * 120 + 60])
-                translate([7.8, 0, top_z])
-                hull() {
-                    translate([0, -1.6, 0]) cylinder(d = 1.8, h = 2.2);
-                    translate([0,  1.6, 0]) cylinder(d = 1.8, h = 2.2);
-                    translate([0, -1.4, 2.2]) cylinder(d = 1.4, h = 0.6);
-                    translate([0,  1.4, 2.2]) cylinder(d = 1.4, h = 0.6);
-                }
-            }
-        }
-
-        // Гнездо с профила на полуоската (10.0 mm дълбочина от Z = 0)
-        translate([0, 0, -0.5])
-            linear_extrude(height = hub_socket_depth + 0.5)
-                offset(delta = dogbone_fit_clr)
-                    dogbone_body_profile_2d();
-
-        // 3x отвора ф2.65 mm за резба M3
-        for (i = [0 : 2]) {
-            rotate([0, 0, i * 120])
-            translate([7.5, 0, top_z - 8.5]) {
-                cylinder(d = 2.65, h = 9.0);
-                translate([0, 0, 7.8])
-                    cylinder(d1 = 2.65, d2 = 3.4, h = 0.8);
-            }
-        }
-
-        // Централен отвор ф2.5 mm (излизане на въздуха и избутване на оста)
-        translate([0, 0, -1])
-            cylinder(d = 2.5, h = top_z + 6);
-    }
-}
 
 // Задна права полуоска (от вътрешното чело на Z=14 до дъното на главината, печати се легнала)
 module rear_drive_shaft() {
@@ -661,12 +603,22 @@ module rear_final_drive_side(exploded = false, shaft_rot = 0, show_wheels_opt = 
                     color("DimGray")
                         wheel_drum_symmetrical();
 
-                    color("DarkSlateGray", 0.45)
-                    translate([0, 0, rear_drum_board_t + rear_drum_cone_h])
+                    color("DarkSlateGray", 0.55)
+                    translate([0, 0, -(rear_tire_w - rear_drum_w) / 2])
                         difference() {
-                            cylinder(d = rear_wheel_d, h = rear_drum_w - 2 * (rear_drum_board_t + rear_drum_cone_h));
+                            union() {
+                                cylinder(d1 = rear_tire_d - 5.0, d2 = rear_tire_d, h = 3.0);
+                                translate([0, 0, 3.0])
+                                    cylinder(d = rear_tire_d, h = rear_tire_w - 6.0);
+                                translate([0, 0, rear_tire_w - 3.0])
+                                    cylinder(d1 = rear_tire_d, d2 = rear_tire_d - 5.0, h = 3.0);
+                            }
                             translate([0, 0, -1])
-                                cylinder(d = rear_drum_bed_d + 0.1, h = rear_drum_w);
+                                cylinder(d = rear_drum_bed_d + 0.2, h = rear_tire_w + 2);
+                            translate([0, 0, (rear_tire_w - rear_drum_w) / 2 - 0.1])
+                                cylinder(d = 30.2, h = rear_drum_board_t + rear_drum_cone_h + 0.1);
+                            translate([0, 0, (rear_tire_w + rear_drum_w) / 2 - (rear_drum_board_t + rear_drum_cone_h)])
+                                cylinder(d = 30.2, h = rear_drum_board_t + rear_drum_cone_h + 0.1);
                         }
                 }
             }
