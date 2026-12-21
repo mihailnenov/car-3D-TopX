@@ -1,3 +1,48 @@
-# 3D Car Model for Prusa MINI
+# 3D Car Model for Prusa MINI (`car-3D-TopX`)
 
-## Self made 3D car model for to be printed on Prusa Mini
+Self-made 1:14-scale 4×4 car model (Volvo XC90-inspired body) designed to be printed on a **Prusa MINI (`180 × 180 × 180 mm`)**.
+
+## Hardware & Electronics Specifications
+
+### Drive Motor — Pololu 37D 12V 19:1 (530 RPM)
+- **Model**: **Pololu 37D mm Metal Gearmotor 12V, 19:1 (exact `18.75:1`), ~530 RPM** — no-encoder version **`37Dx52L mm` (Pololu #4741)**
+  *(Also clears the `68 mm` encoder version `#4751` in the centered layout if the rear battery tray moves back slightly.)*
+- **Gearbox**: `Ø36.8 mm` OD × `22.0 mm` length (`Y = -18.5 .. +3.5 mm`)
+- **Motor Can**: `Ø34.8 mm` OD, total body length `52.0 mm` (`Y = -18.5 .. +33.5 mm`)
+- **Output Shaft**: `Ø6.0 mm` D-shaft (`5.4 mm` across flat), protruding `16.0 mm` past the `Ø12.0 × 6.0 mm` front alignment boss (`22.0 mm` total from faceplate, fits uncut down to `Y = -40.5 mm`)
+- **Shaft Offset**: `7.0 mm` eccentric, pointed straight down (`-Z`) onto the transfer shaft
+- **Faceplate Mounting**: `6× M3` holes on a `Ø31.0 mm` bolt circle (`R = 15.5 mm`, `60°` spacing) — **maximum `3.0 mm` screw penetration depth!** Use `M3×6` screws through the `4.5 mm` front transfer bulkhead (`1.5 mm` thread depth inside faceplate)
+- **Mounting Position in Chassis** ([Suspension and Chassis.scad](Suspension%20and%20Chassis.scad)):
+  - **Dead-center (`X = 0.00 mm`)** for 100% left-right weight balance: motor centerline `Z = 61.70 mm`, faceplate at `Y = -18.5 mm` (`+31.9 mm` headroom under Volvo XC90 cabin roof `Z = 112 mm`)
+  - Eccentric shaft: `X = 0.00 mm`, `Z = 54.70 mm` (exact `19.20 mm` vertical center distance to central transfer shaft at `X = 0, Z = 35.50`)
+  - Both front bulkhead (`Y = -23.0 .. -18.5 mm`, `Ø12.3 mm` pilot + `6× M3`) and rear bulkhead + `Ø35.2 mm` U-cradle (`Y = +19.5 .. +24.0 mm`) span **rail-to-rail (`X = ±51.65 mm`)** and rest directly on top of both ladder rails (`Z = 51..61 mm`), clearing the rail joiner sleeves (`Y = ±18.0 mm`)
+  - Left/right side decks (`X = ±22..±53.5, Y = -46..+40 mm`) hold electronics; **rear battery tray** (`X = ±53.5, Y = +40..+82 mm, Z = 59.0..61.5 mm`) sits cleanly behind the motor (`+6.5 mm` gap)
+
+### Drivetrain Gear Ratios & Theoretical Top Speed (`12V`)
+| Stage | Teeth / Ratio | Module | Reduction |
+|---|---|---|---|
+| Pololu 37D gearbox | 19:1 (exact `18.75:1`) | — | `18.75:1` (`530 RPM` no-load @ 12V) |
+| Center transfer case | `Z=16 → Z=16` (`a = 19.20 mm`) | `m = 1.2` | `1.00:1` |
+| Axle spiral bevel pair | `17T : 17T` (`90°`) | `m = 0.90` | `1.00:1` |
+| Differential ring gear | `16T → 27T` | `m = 1.2` | `1.6875:1` |
+| Portal final drive | `Z=10 → Z=14` | `m = 1.2` | `1.40:1` |
+| **Total (motor → wheel)** | — | — | **`44.30:1`** (`~224 RPM` wheel / **`~2.37 km/h`** on LEGO `56×26` tires) |
+
+### Other Key Hardware
+- **Steering Servo**: Tower Pro **MG90S** (chassis-mounted CMS servo, front crossmember)
+- **Tires**: **LEGO `56×26`** balloon tires (`OD = 56.0 mm`, `W = 26.0 mm`)
+- **Bearings**:
+  - `MR128` (`8 × 12 × 3.5 mm`) — differential, wheel gears `Z=14`, rear combined spring/bearing holders, transfer case shaft
+  - `6700` (`10 × 15 × 4 mm`) — rear hubs (`2×` per side) and axle bevel cups (`2×` per axle)
+  - `MR85` (`5 × 8 × 2.5 mm`) — inside compound pinion (`2×` per axle, separated by `7.50 mm` printable spacer sleeve)
+- **Suspension Springs**: `Ø8.0 × 10.0 mm` coil springs (`4×`, `8.5 mm` static ride height, `M3×16` guide bolts)
+
+## Main Files
+- [Car Assembled Model.scad](Car%20Assembled%20Model.scad) — full 4×4 car assembly (axles, chassis, Pololu 37D drivetrain, steering, Volvo XC90 body)
+- [Suspension and Chassis.scad](Suspension%20and%20Chassis.scad) — ladder frame, 4-link suspension, Pololu 37D transfer case, dogbone shafts, upper spring towers, bevel stand print plate (`susp_view = 9`)
+- [Volvo XC90 Body.scad](Volvo%20XC90%20Body.scad) — modular low-slung Volvo XC90 body split across 7 Prusa MINI print plates
+- [diferential-small/Rear Axle Stand.scad](diferential-small/Rear%20Axle%20Stand.scad) — rear non-steering axle stand, cupless hubs, straight half-shafts
+- [wheel-and-transmission/Rear Spring And Bearing Holder.scad](wheel-and-transmission/Rear%20Spring%20And%20Bearing%20Holder.scad) — combined rear `MR128` bearing & spring bottom holder with captive M3 nut niche (`6.80 mm`)
+- [wheel-and-transmission/Suspension Links Print-In-Place.scad](wheel-and-transmission/Suspension%20Links%20Print-In-Place.scad) — standalone print-in-place 4-link suspension rods (short `37.84 mm` & long `51.60 mm`, symmetric `Ø7.00 / Ø5.00 mm` ball joints with `0.30 mm × 45°` inner rim chamfers `Ø6.35 → Ø6.95 mm` and `Ø5.19 mm` flat rear face for M3 bolt head)
+- [diferential-small/pinion_bevel_stand.py](diferential-small/pinion_bevel_stand.py) — Build123d source for the 90° bevel pinion stand & clamping cap (`.step`/`.stl` exported to `build/`)
+- [diferential-small/compound_bevel_pinion.py](diferential-small/compound_bevel_pinion.py) — Build123d source for the `16T/17T` compound pinion, `17T` mating bevel cup, and `MR85` spacer sleeve

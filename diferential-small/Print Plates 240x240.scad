@@ -10,7 +10,8 @@
 //   - ../wheel-and-transmission/Wheel Axle with Integrated Drive Cup.scad -> главина с чашка
 //   - Defential Stand Bottom.scad                 -> шаси/стойка, лагерни стойки, полукапаци, скоби
 //   - Rear Axle Stand.scad                       -> 3-делна задна стойка, задни лагерни стойки, главини, прави полуоски
-//   - ../wheel-and-transmission/Spring Holding Bracket.scad -> задни скоби за пружините
+//   - ../wheel-and-transmission/Spring Holding Bracket.scad -> предни скоби за пружините
+//   - ../wheel-and-transmission/Rear Spring And Bearing Holder.scad -> комбинирани задни държачи MR128 + пружинно легло
 //   - ../Suspension and Chassis.scad               -> надлъжни полугреди на рамата, съединителни втулки, П-образни горни държачи за пружините
 //
 // Изгледи (plate_view):
@@ -23,10 +24,10 @@
 //   3 = Плоча 3 (6 бр.): Само сателитните оси (40 mm, стъпка 20 mm за Brim)
 //   4 = Плоча 4 (10 бр.): Преден мост — 2x колела Z=14 (dogbone), 2x полуоски-кучешки кости,
 //       2x барабани, 2x главини с чашки, 2x малки лагерни стойки MR128 (преди полуоските)
-//   5 = Плоча 5 (21 бр.): Заден мост — 3-делна задна стойка, 8 лагерни стойки/капаци,
-//       2x барабани, 2x задни главини, 2x колела Z=14, 2x задни скоби за пружини, 2x прави полуоски
+//   5 = Плоча 5 (19 бр.): Заден мост — 3-делна задна стойка, 6 лагерни стойки/капаци,
+//       2x барабани, 2x задни главини, 2x колела Z=14, 2x комбинирани задни държача MR128/пружина, 2x прави полуоски
 //   6 = Плоча 6 (14 бр., Prusa Mini 180x180 mm): Горна рама и държачи за пружините — 4x полугреди (131.85 mm по X),
-//       2x съединителни втулки (36 mm), 4x П-образни горни държачи, 4x долни конзоли за пружините
+//       2x съединителни втулки (36 mm), 4x П-образни горни държачи, 2x предни конзоли + 2x комбинирани задни държача MR128/пружина
 // ============================================================================
 
 use <Flanges + Planet Gears.scad>
@@ -37,6 +38,7 @@ use <../wheel-and-transmission/Wheel Axle with Integrated Drive Cup.scad>
 use <Defential Stand Bottom.scad>
 use <Rear Axle Stand.scad>
 use <../wheel-and-transmission/Spring Holding Bracket.scad>
+use <../wheel-and-transmission/Rear Spring And Bearing Holder.scad>
 use <../Suspension and Chassis.scad>
 
 $fn = 120;
@@ -46,9 +48,9 @@ $fn = 120;
 // 2 = Всички стойки и скоби (шаси + лагерни стойки + полукапаци + скоби L/R)
 // 3 = Само сателитните оси (6 бр.)
 // 4 = Преден мост: 2x Z=14 + 2x полуоски (dogbone) + 2x барабани + 2x главини с чашки + 2x стойки MR128
-// 5 = Заден мост (21 бр.): 3-делна задна стойка + 8 лагерни стойки/капаци + 2x барабани + 2x главини + 2x Z=14 + 2x задни скоби за пружини + 2x прави полуоски
-// 6 = Горна рама и държачи за пружините (14 бр., Prusa Mini 180x180 mm): 4x полугреди по X + 2x втулки + 4x П-носачи + 4x долни конзоли
-plate_view = 6; // [1:Плоча 1 - Фланци, външни колела и полуоски, 2:Плоча 2 - Всички стойки и скоби, 3:Плоча 3 - Само сателитните оси (6 бр.), 4:Плоча 4 - Преден мост (Z=14, полуоски, барабани, чашки, стойки MR128), 5:Плоча 5 - Заден мост (всички 21 детайла без подпори), 6:Плоча 6 - Горна рама и държачи за Prusa Mini (180x180)]
+// 5 = Заден мост (19 бр.): 3-делна задна стойка + 6 лагерни стойки/капаци + 2x барабани + 2x главини + 2x Z=14 + 2x комбинирани задни държача MR128/пружина + 2x прави полуоски
+// 6 = Горна рама и държачи за пружините (14 бр., Prusa Mini 180x180 mm): 4x полугреди по X + 2x втулки + 4x П-носачи + 2x предни конзоли + 2x комбинирани задни държача
+plate_view = 6; // [1:Плоча 1 - Фланци, външни колела и полуоски, 2:Плоча 2 - Всички стойки и скоби, 3:Плоча 3 - Само сателитните оси (6 бр.), 4:Плоча 4 - Преден мост (Z=14, полуоски, барабани, чашки, стойки MR128), 5:Плоча 5 - Заден мост (всички 19 детайла без подпори), 6:Плоча 6 - Горна рама и държачи за Prusa Mini (180x180)]
 
 /* [Опции на плочата] */
 bed_size_x                    = 240;   // Размер на плочата по X [mm]
@@ -243,14 +245,9 @@ module plate_5_rear_axle() {
         translate([sx * 29.5 - 11.53, 12, 0])
             rear_diff_bearing_block_print();
 
-    // 2x Задна малка лагерна стойка MR128 за Z=14 (X локално [-8.0, 14.9] -> център +3.45, 22.9 x 25.6 mm)
-    for (sx = [-1, 1])
-        translate([sx * 58.5 - 3.45, 12, 0])
-            rear_wheel_bearing_block_print();
-
     // 2x Задна външна лагерна стойка 2x 6700 (X локално [-14.9, 10.5] -> център -2.20, 25.4 x 27.0 mm)
     for (sx = [-1, 1])
-        translate([sx * 89.0 - (-2.20), 12, 0])
+        translate([sx * 62.0 - (-2.20), 12, 0])
             rear_outer_bearing_block_print();
 
     // Ред 3 (Y = -27): 2x Барабани + 2x Задни главини + 2x Колела Z=14
@@ -269,15 +266,15 @@ module plate_5_rear_axle() {
         rotate([180, 0, 0])
             wheel_gear();
 
-    // Ред 4 (долу, Y = -65): 2x Задни скоби за пружините + 2x Прави полуоски
+    // Ред 4 (долу, Y = -65): 2x Комбинирани задни държача MR128 + пружина + 2x Прави полуоски
     if (include_rear_spring_brackets)
-        color("Goldenrod")
+        color("DarkCyan")
         for (sx = [-1, 1])
-            translate([sx * 20 - spring_brk_len / 2, -65, 0])
-                spring_holding_bracket(is_rear = true);
+            translate([sx * 22.0 - 2.05, -65, 0])
+                rear_spring_bearing_holder_print();
 
     for (sx = [-1, 1])
-        translate([sx * 59 - rear_shaft_len / 2, -65, dogbone_z])
+        translate([sx * 65 - rear_shaft_len / 2, -65, dogbone_z])
             rear_drive_shaft();
 }
 
@@ -303,17 +300,17 @@ module plate_6_chassis_rails_and_spring_holders() {
         translate([cx, -34, 0])
             rail_joiner_sleeve_print();
 
-    // Ред 7 (долу, Y = -62): 4x Долни конзоли за пружините (2x предни вляво + 2x задни вдясно)
+    // Ред 7 (долу, Y = -62): 2x предни конзоли вляво + 2x комбинирани задни държача MR128/пружина вдясно
     if (include_lower_spring_brackets) {
         color("MediumSeaGreen")
-        for (cx = [-57, -19])
+        for (cx = [-58, -20])
             translate([cx - spring_brk_len / 2, -62, 0])
                 spring_holding_bracket(is_rear = false);
 
-        color("Goldenrod")
-        for (cx = [19, 57])
-            translate([cx - spring_brk_len / 2, -62, 0])
-                spring_holding_bracket(is_rear = true);
+        color("DarkCyan")
+        for (cx = [20, 60])
+            translate([cx - 2.05, -62, 0])
+                rear_spring_bearing_holder_print();
     }
 }
 

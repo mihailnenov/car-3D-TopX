@@ -16,6 +16,7 @@ use <Flanges + Planet Gears.scad>
 use <../wheel-and-transmission/Single Dogbone Shaft.scad>
 use <../wheel-and-transmission/Wheel Axle with Integrated Drive Cup.scad>
 use <../wheel-and-transmission/Wheel Drum.scad>
+use <../wheel-and-transmission/Rear Spring And Bearing Holder.scad>
 
 $fn = 120;
 
@@ -30,7 +31,7 @@ $fn = 120;
 // 7 = Само задно крило (плоско на Z=0, БЕЗ подпори — принтират се 2 еднакви броя)
 // 8 = 3-те части на задната стойка наредени за печат (Z=0, БЕЗ подпори)
 // 9 = Задна голяма лагерна стойка 2x MR128 (резба отдолу, за печат, 2 еднакви броя)
-// 10 = Задна малка лагерна стойка MR128 за Z=14 (резба отдолу, за печат, 2 еднакви броя)
+// 10 = Комбиниран заден държач MR128 + пружинно легло (от Rear Spring And Bearing Holder.scad, 2 еднакви броя)
 rear_view   = 5;
 show_stand  = true;   // true = показва стойката и лагерните стойки в rear_view = 5
 show_wheels = true;   // true = показва правите полуоски, главините и колелата в rear_view = 5
@@ -471,23 +472,80 @@ module rear_wheel_bearing_block() {
 }
 
 module rear_wheel_bearing_block_print() {
-    translate([wheel_axis_z, 0, 0])
-        rotate([0, -90, 0])
-            rear_wheel_bearing_block();
+    rear_spring_bearing_holder_print();
 }
 
 module chassis_rear_wheel_bearing_blocks() {
     for (side = [-1, 1])
         mirror([side > 0 ? 1 : 0, 0, 0])
             translate([-(wb_x0 + wb_total_w), 0, 0])
-                rear_wheel_bearing_block();
+                rear_spring_bearing_holder();
 }
 
 
 // ============================================================================
 // 3. ЗАДНА ГЛАВИНА (БЕЗ ЧАШКА) И ПРАВА ПОЛУОСКА
 // ============================================================================
+module rear_wheel_hub() {
+    top_z = hub_cup_len + hub_neck_len + hub_base_len; // 33.0 mm
+    color("SteelBlue")
+    difference() {
+        union() {
+            // Секция 1: вал ф10.10 mm за двата лагера 6700 (Z = 0..8 mm)
+            cylinder(d = hub_cup_od, h = hub_cup_len);
 
+            // Секция 2: шийка ф12.0 mm с праг на Z = 8.0 mm (Z = 8..23 mm)
+            translate([0, 0, hub_cup_len])
+                cylinder(d = hub_neck_od, h = hub_neck_len);
+
+            // Секция 3: основа ф22.0 mm с 45° конус (Z = 23..33 mm)
+            translate([0, 0, hub_cup_len + hub_neck_len]) {
+                cylinder(d1 = hub_neck_od, d2 = hub_base_od, h = hub_cone_h);
+                translate([0, 0, hub_cone_h])
+                    cylinder(d = hub_base_od, h = hub_base_len - hub_cone_h);
+            }
+
+            // Централен водач ф5.80 mm на челото
+            translate([0, 0, top_z]) {
+                cylinder(d = 5.80, h = 2.4);
+                translate([0, 0, 2.4])
+                    cylinder(d1 = 5.80, d2 = 5.20, h = 0.6);
+            }
+
+            // 3x Водещи "Pill" пинове за барабана
+            for (i = [0 : 2]) {
+                rotate([0, 0, i * 120 + 60])
+                translate([7.8, 0, top_z])
+                hull() {
+                    translate([0, -1.6, 0]) cylinder(d = 1.8, h = 2.2);
+                    translate([0,  1.6, 0]) cylinder(d = 1.8, h = 2.2);
+                    translate([0, -1.4, 2.2]) cylinder(d = 1.4, h = 0.6);
+                    translate([0,  1.4, 2.2]) cylinder(d = 1.4, h = 0.6);
+                }
+            }
+        }
+
+        // Гнездо с профила на полуоската (10.0 mm дълбочина от Z = 0)
+        translate([0, 0, -0.5])
+            linear_extrude(height = hub_socket_depth + 0.5)
+                offset(delta = dogbone_fit_clr)
+                    dogbone_body_profile_2d();
+
+        // 3x отвора ф2.65 mm за резба M3
+        for (i = [0 : 2]) {
+            rotate([0, 0, i * 120])
+            translate([7.5, 0, top_z - 8.5]) {
+                cylinder(d = 2.65, h = 9.0);
+                translate([0, 0, 7.8])
+                    cylinder(d1 = 2.65, d2 = 3.4, h = 0.8);
+            }
+        }
+
+        // Централен отвор ф2.5 mm (излизане на въздуха и избутване на оста)
+        translate([0, 0, -1])
+            cylinder(d = 2.5, h = top_z + 6);
+    }
+}
 
 // Задна права полуоска (от вътрешното чело на Z=14 до дъното на главината, печати се легнала)
 module rear_drive_shaft() {
