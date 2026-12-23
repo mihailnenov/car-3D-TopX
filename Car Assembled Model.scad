@@ -6,13 +6,13 @@
 //   - Rear Axle Stand.scad         -> заден незавиващ мост (диференциал + стойка + 2x 6700 + колела)
 //   - Suspension and Chassis.scad  -> рама, 4-link щанги, пружини Ф8x10, 90° конусни редуктори,
 //                                     Pololu 37D 12V 19:1 (530 RPM) + раздатка 1:1 + кардани + CMS кормилна система MG90S
-//   - Porsche Cayenne Body.scad    -> плътно овално купе Porsche Cayenne с вдлъбнати контури
+//   - Top Body With Wing.scad      -> плътно овално купе Porsche Cayenne с вдлъбнати контури
 // ============================================================================
 
 use <diferential-small/Front Axle Stand.scad>
 use <diferential-small/Rear Axle Stand.scad>
 use <Suspension and Chassis.scad>
-use <Porsche Cayenne Body.scad>
+use <Top Body With Wing.scad>
 
 $fn = 90;
 
