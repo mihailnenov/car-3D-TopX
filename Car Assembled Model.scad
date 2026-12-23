@@ -6,11 +6,13 @@
 //   - Rear Axle Stand.scad         -> заден незавиващ мост (диференциал + стойка + 2x 6700 + колела)
 //   - Suspension and Chassis.scad  -> рама, 4-link щанги, пружини Ф8x10, 90° конусни редуктори,
 //                                     Pololu 37D 12V 19:1 (530 RPM) + раздатка 1:1 + кардани + CMS кормилна система MG90S
+//   - Porsche Cayenne Body.scad    -> плътно овално купе Porsche Cayenne с вдлъбнати контури
 // ============================================================================
 
 use <diferential-small/Front Axle Stand.scad>
 use <diferential-small/Rear Axle Stand.scad>
 use <Suspension and Chassis.scad>
+use <Porsche Cayenne Body.scad>
 
 $fn = 90;
 
@@ -24,10 +26,14 @@ view_mode = 0;
 steer_deg    = 0;     // [-25 : 1 : 25] Ъгъл на завиване на предните колела
 susp_front   = 0;     // [-1.0 : 0.5 : 4.0] Ход на предното окачване (+ нагоре / свиване)
 susp_rear    = 0;     // [-1.0 : 0.5 : 4.0] Ход на задното окачване (+ нагоре / свиване)
-show_chassis = true;  // true = показва рамата, 4-link окачването, пружините, мотора, раздатката и карданите
-show_stand   = true;  // true = показва стойките на мостовете и конзолите за пружини/4-link
-show_wheels  = true;  // true = показва полуоските, главините, джантите и гумите
-show_ground  = true;  // true = показва земята (320 x 360 mm)
+show_chassis       = true;  // true = показва рамата, 4-link окачването, пружините, мотора, раздатката и карданите
+show_stand         = true;  // true = показва стойките на мостовете и конзолите за пружини/4-link
+show_wheels        = true;  // true = показва полуоските, главините, джантите и гумите
+show_ground        = true;  // true = показва земята (320 x 360 mm)
+show_body          = true;  // true = показва плътното овално купе Porsche Cayenne
+body_alpha         = 1.0;   // [0.15 : 0.05 : 1.0] Прозрачност на купето (намалете за преглед на шасито вътре)
+show_body_contours = true;  // true = показва вдлъбнатите контури (false за по-бърз preview)
+show_rear_wing     = true;  // true = показва състезателното задно крило (GT3 racer wing)
 
 wb        = chassis_param("wheelbase"); // 210.0 mm
 tire_d    = 56.0; // LEGO 56x26 гуми (OD 56.0 mm, ширина 26.0 mm)
@@ -85,10 +91,15 @@ module car_4x4_assembly(cutaway = false, exploded = false) {
             // 3. РАМА, 4-LINK ОКАЧВАНЕ, ПРУЖИНИ Ф8x10, 90° КОРОННИ РЕДУКТОРИ, МОТОР И РАЗДАТКА + CMS КОРМИЛНА СТОЙКА
             if (show_chassis && !exploded)
                 full_chassis_and_suspension(susp_f = susp_front, susp_r = susp_rear, steer = steer_deg);
+
+            // 4. ПЛЪТНО ОВАЛНО КУПЕ PORSCHE CAYENNE (с вдлъбнати контури)
+            if (show_body)
+                translate([0, 0, exploded ? 55 : 0])
+                    cayenne_full_body(show_c = show_body_contours, alpha = body_alpha, show_wing = show_rear_wing);
         }
 
         if (cutaway)
-            translate([0, -180, -10]) cube([160, 360, 200]);
+            translate([0, -185, -10]) cube([160, 380, 205]);
     }
 
     // ЗЕМЯ под цялата 4x4 кола (320 x 360 mm)
