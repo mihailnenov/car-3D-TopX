@@ -24,14 +24,15 @@ $fn = 120;
 // 2 = Голяма централна платформа с 4-те крака нагоре (chassis_upper_deck_print, 113.5 x 146.0 x 38.5 mm, БЕЗ подпори, Prusa Mini)
 // 3 = 8x Print-in-place ябълковидни носачи 4-link (ф7/ф5 mm) + 4x долни конзоли + 4x горни кули (БЕЗ подпори, Prusa Mini)
 // 4 = Комбиниран пиньон (16T/17T) + чашка (17T) + стойка + капак за печат
-// 5 = Централна dogbone полуоска (кучешка кост) за печат
+// 5 = Централна dogbone полуоска (кучешка кост 30.0 mm) за печат — легнала на плоската страна (Z = 0, отвори ф1.5 mm, БЕЗ подпори)
 // 6 = Комплект за печат на пружинното окачване (4x горни кули + 2x предни конзоли + 2x комбинирани задни държача MR128/пружина, БЕЗ подпори)
 // 7 = Плоча за печат на кормилната система CMS MG90S + задна броня (6 детайла, 113.5 x 113.4 mm, Prusa Mini)
 // 8 = Задна дъговидна напречна греда / броня със скоби за рамата (rear_bumper_crossmember_print, 113.5 x 20.9 mm, БЕЗ подпори)
 // 9 = Стойка + капак за конусните колела (pinion_bevel_stand_print_plate, 60.8 x 54.4 x 26.2 mm, БЕЗ подпори)
 // 10 = Малка долна платформа (skid plate, chassis_lower_skid_print, 60.0 x 86.0 x 9.0 mm, плоска отдолу, БЕЗ подпори, Prusa Mini)
 // 11 = Само 8-те print-in-place 4-link щанги (4 долни + 4 горни, 113.0 x 62.6 x 9.30 mm, БЕЗ подпори, Prusa Mini)
-susp_view = 11;
+// 12 = Двете стойки за мотора Pololu 37D (предна + задна, motor_mounts_print_plate, 144.0 x 58.2 x 7.4 mm, БЕЗ подпори, Prusa Mini)
+susp_view = 0;
 
 /* [Параметри от модела на диференциала и стойката] */
 wheel_d        = 43.0;
@@ -151,7 +152,7 @@ motor_offset_x   = 0.0;    // Точно в средата на колата (10
 motor_shaft_x    = 0.0;    // Оста на мотора е право над централния вал X = 0.00 mm
 motor_shaft_z    = transfer_z + transfer_a;      // 54.70 mm
 motor_z          = motor_shaft_z + p37d_shaft_off; // 61.70 mm (редуктор Z = 43.3..80.1, +31.9 mm под тавана!)
-motor_face_y     = -18.5;  // Чело на редуктора (тяло Y = -18.5..+33.5 mm, +0.5 mm от втулката -18.0!)
+motor_face_y     = -15.6;  // Чело на редуктора: изтеглен +2.9 mm назад за плътна предна стойка 7.4 mm без чупки; тяло Y = -15.6..+36.4 mm, +3.6 mm пред задната площадка +40.0!
 motor_shaft_ang  = -90.0;  // Ексцентричната ос сочи вертикално надолу (-Z)
 
 /* [Print-in-place ябълковидни съединения (внесени от Suspension Links Print-In-Place.scad) и точки 4-link] */
@@ -190,6 +191,17 @@ plat_leg_bot_x   = 23.50; // Център на 4-те болта M3x10 за ма
 plat_leg_top_x   = 37.50; // Горен корен на краката под страничните площадки (наклон 64.2° -> БЕЗ подпори)
 plat_leg_y       = 28.50; // (+0.5 mm зад задната стойка на мотора +24.0, +1.5 mm вътре в малката плоча ±34.0)
 plat_leg_w       = 8.00;  // Сечение на краката 8.0 x 8.0 mm (2.67 mm стена около резбата M3)
+
+/* [Закрепване на стойките на мотора към горната и долната платформа (8x M3x10, БЕЗ връзка към гредите)] */
+mm_front_t    = 7.40;                           // Плътна дебелина на предната стойка без чупки (M3x10 -> 2.60 mm резба в редуктора ≤ 3.0 mm!)
+mm_rear_t     = 7.40;                           // Плътна дебелина на задната стойка без чупки (Y = +16.6..+24.0 mm)
+mm_arm_x_max  = 34.00;                          // Край на горните уши (+12.50 mm от втулката 46.50, +15.15 mm от гредите 49.15)
+mm_top_bolt_x = 28.00;                          // X на 4-те горни болта M3x10 (в страничните площадки ±21.5..±46.0)
+mm_bot_bolt_x = 13.00;                          // X на 4-те долни болта M3x10 (в малката плоча ±30.0)
+mm_y_plate_f  = motor_face_y - mm_front_t;      // -23.00 mm (предна стойка: Y = -23.0..-15.6 mm)
+mm_y_plate_r  = 24.00 - mm_rear_t;              // +16.60 mm (задна стойка: Y = +16.6..+24.0 mm)
+mm_f_bolt_y   = mm_y_plate_f + mm_front_t / 2;  // -19.30 mm (точно в средата на 7.40 mm предната стойка)
+mm_r_bolt_y   = mm_y_plate_r + mm_rear_t / 2;   // +20.30 mm (точно в средата на 7.40 mm задната стойка)
 
 // Достъп до параметрите от други файлове
 function chassis_param(key) =
@@ -261,7 +273,7 @@ else if (susp_view == 4) {
     translate([0,  45.0, 0.0]) rotate([-90, 0, 0]) translate([0, -46.50, 0]) bevel_cup_cap_scad();
 }
 else if (susp_view == 5) {
-    _sc_center_dogbone_body(shaft_len = (wheelbase / 2 - bevel_ball_y) - transfer_ball_y);
+    center_dogbone_shaft_print();
 }
 else if (susp_view == 6) {
     // 4x П-образни горни носачи за пружините (с главата надолу на Z=0, БЕЗ подпори)
@@ -296,6 +308,9 @@ else if (susp_view == 10) {
 }
 else if (susp_view == 11) {
     suspension_links_print_plate();
+}
+else if (susp_view == 12) {
+    motor_mounts_print_plate();
 }
 
 
@@ -1224,6 +1239,19 @@ module chassis_upper_deck_with_legs() {
                     rotate([0, 90, 0])
                         cylinder(d = 2.65, h = wall_in + 1.0);
                 }
+
+            // 2x вертикални проходни отвора ф3.2 mm за болтовете M3 на подпорните скоби (Upper Deck Support Bracket, Y = 0)
+            for (sx = [-1, 1])
+                translate([sx * (rail_x + (joiner_wall_out - joiner_wall_in) / 2 - 9.0), 0.0, deck_z0 - 0.5])
+                    cylinder(d = 3.2, h = (deck_z1 - deck_z0) + 1.0, $fn = 24);
+
+            // 4x скрити конусни отвора отгоре (Z = 61.50 mm) за M3x10 към стойките на мотора Pololu 37D
+            for (sx = [-1, 1], py = [mm_f_bolt_y, mm_r_bolt_y]) {
+                translate([sx * mm_top_bolt_x, py, deck_z0 - 0.5])
+                    cylinder(d = 3.40, h = (deck_z1 - deck_z0) + 1.0, $fn = 24);
+                translate([sx * mm_top_bolt_x, py, deck_z1 - 1.05])
+                    cylinder(d1 = 3.40, d2 = 5.50, h = 1.10, $fn = 24);
+            }
         }
     }
 }
@@ -1273,6 +1301,14 @@ module chassis_lower_skid_plate() {
             translate([sx * plat_leg_bot_x, sy * plat_leg_y, 19.95])
                 cylinder(d1 = 5.65, d2 = 3.40, h = 1.70, $fn = 24);
         }
+
+        // 4x скрити конусни отвора отдолу (Z=20.0) за винтове M3x10 към стойките на мотора Pololu 37D
+        for (sx = [-1, 1], py = [mm_f_bolt_y, mm_r_bolt_y]) {
+            translate([sx * mm_bot_bolt_x, py, 19.5])
+                cylinder(d = 3.40, h = 4.0, $fn = 24);
+            translate([sx * mm_bot_bolt_x, py, 19.95])
+                cylinder(d1 = 5.65, d2 = 3.40, h = 1.70, $fn = 24);
+        }
     }
 }
 
@@ -1285,19 +1321,15 @@ module chassis_lower_skid_print() {
 
 // ============================================================================
 // 5. ЦЕНТРАЛЕН МОТОР POLOLU 37D 12V 19:1 (530 RPM, 37Dx52L) — ТОЧНО В СРЕДАТА (X=0)!
-//    (1:1 раздатка Z=16 -> Z=16 m=1.2, a=19.20 mm, носена директно от ДВЕТЕ греди ±51.65 mm)
+//    (1:1 раздатка Z=16 -> Z=16 m=1.2, a=19.20 mm; стойките се завинтват с 8x M3x10
+//     към горната и долната платформа, БЕЗ контакт със страничните греди!)
 // ============================================================================
 module central_motor_transfer_unit() {
-    y_plate_f = motor_face_y - 4.5;  // -23.0 .. -18.5 mm (предна носеща плоча, +0.5 mm от втулката -18.0!)
-    y_plate_r = 19.5;                // +19.5 .. +24.0 mm (задна лагерна стойка + U-люлка, +1.5 mm от +18.0!)
+    y_plate_f = mm_y_plate_f;        // -23.0 .. -15.6 mm (плътна предна стойка 7.4 mm без чупки!)
+    y_plate_r = mm_y_plate_r;        // +16.6 .. +24.0 mm (плътна задна стойка 7.4 mm без чупки!)
     r_add     = transfer_gear_m * (transfer_gear_z / 2 + 1.0); // 10.80 mm (Z=16, m=1.2)
-    mb_clr_x  = 0.10;
-    mb_x_in   = rail_x - rail_t / 2 - mb_clr_x - 2.50; // 46.55 mm
-    mb_x_out  = rail_x + rail_t / 2 + mb_clr_x + 2.50; // 56.75 mm
-    mb_slot0  = rail_x - rail_t / 2 - mb_clr_x;        // 49.05 mm
-    mb_slot1  = rail_x + rail_t / 2 + mb_clr_x;        // 54.25 mm
 
-    // Визуализация на Pololu 37D 12V 19:1 (X=0, Z=61.7, Y=-18.5..+33.5 mm — 100% баланс!)
+    // Визуализация на Pololu 37D 12V 19:1 (X=0, Z=61.7, Y=-15.6..+36.4 mm — 100% баланс!)
     color("Silver") {
         translate([0, motor_face_y, motor_z])
         rotate([-90, 0, 0])
@@ -1307,7 +1339,7 @@ module central_motor_transfer_unit() {
             cylinder(d = p37d_can_d, h = p37d_body_l - p37d_gb_l);
     }
 
-    // Ексцентричен центроващ праг (Ø12x6 mm) + D-вал Ø6 mm (право надолу при Z=54.7, Y=-40.5..-24.5)
+    // Ексцентричен центроващ праг (Ø12x6 mm) + D-вал Ø6 mm (право надолу при Z=54.7, Y=-37.6..-21.6)
     color("DimGray") {
         translate([0, motor_face_y - p37d_boss_h, motor_shaft_z])
         rotate([-90, 0, 0])
@@ -1317,16 +1349,18 @@ module central_motor_transfer_unit() {
             cylinder(d = p37d_shaft_d, h = p37d_shaft_l);
     }
 
-    // 1:1 Раздатъчни зъбни колела Z=16 -> Z=16 (m=1.2, a=19.20 mm, ширина 5.5 mm, Y=-30.0..-24.5)
+    // 1:1 Раздатъчни зъбни колела Z=16 -> Z=16 (m=1.2, a=19.20 mm, ширина 4.5 mm, Y=-27.8..-23.3 — чисто пред плочата -23.0 и зад чашката -28.0!)
+    gear_w  = 4.5;
+    gear_y0 = mm_y_plate_f - 0.3 - gear_w; // -27.80 mm
     color("Crimson")
-    translate([0, motor_face_y - p37d_boss_h - 5.5, motor_shaft_z])
+    translate([0, gear_y0, motor_shaft_z])
     rotate([-90, 0, 0])
-        cylinder(r = r_add, h = 5.5);
+        cylinder(r = r_add, h = gear_w);
 
     color("DarkOrange")
-    translate([0, motor_face_y - p37d_boss_h - 5.5, transfer_z])
+    translate([0, gear_y0, transfer_z])
     rotate([-90, 0, 0])
-        cylinder(r = r_add, h = 5.5);
+        cylinder(r = r_add, h = gear_w);
 
     // Централен вал на раздатъчната кутия (X=0, Z=35.5, Y=-30..+30) + 2x MR128
     color("Gold")
@@ -1335,7 +1369,7 @@ module central_motor_transfer_unit() {
         cylinder(d = 5.0, h = 60.0);
 
     color("LightSlateGray", 0.7)
-    for (y0 = [y_plate_f + 0.5, y_plate_r + 0.5])
+    for (y0 = [mm_y_plate_f + (mm_front_t - 3.5) / 2, mm_y_plate_r + (mm_rear_t - 3.5) / 2])
         translate([0, y0, transfer_z])
         rotate([-90, 0, 0])
             _sc_bearing(12.0, 8.0, 3.5);
@@ -1348,72 +1382,107 @@ module central_motor_transfer_unit() {
             _sc_drive_cup_only();
     }
 
-    // Предна симетрична носеща плоча греда-до-греда (Y=-23.0..-18.5 mm): MR128 + Ø12.3 + 6x M3
+    // Предна и задна носеща стойка (8x M3x10 към горната и долната платформа, БЕЗ връзка към гредите)
+    motor_mount_front_plate();
+    motor_mount_rear_plate();
+}
+
+// Предна стойка на мотора — изцяло плоска 7.40 mm без чупки (Y = -23.0..-15.6 mm, |X| <= 34.0 mm)
+module motor_mount_front_plate() {
     color("SteelBlue", 0.85)
     difference() {
         union() {
-            // Централен пилон до skid plate (X = -19..+19, Z = 23.0..61.7)
-            translate([-19.0, y_plate_f, 23.0]) cube([38.0, 4.5, motor_z - 23.0]);
-            // Кръгъл фланец за редуктора Pololu 37D (Ø39.0 mm)
-            translate([0, y_plate_f, motor_z])
+            // Централен пилон до skid plate (X = -19..+19, Z = 23.0..61.7, дебелина 7.40 mm)
+            translate([-19.0, mm_y_plate_f, 23.0])
+                cube([38.0, mm_front_t, motor_z - 23.0]);
+            // Кръгъл фланец за редуктора Pololu 37D (Ø39.0 mm, дебелина 7.40 mm)
+            translate([0, mm_y_plate_f, motor_z])
             rotate([-90, 0, 0])
-                cylinder(d = p37d_gb_d + 2.2, h = 4.5);
-            // Вътрешни рамена (Z = 51.0..59.0 mm — лягат плътно под страничните площадки Z = 59.0..61.5!)
-            translate([-mb_x_in, y_plate_f, rail_z0])
-                cube([2 * mb_x_in, 4.5, rail_h]);
-            // Затворени 3-странни П-скоби около ДВЕТЕ надлъжни греди (X = ±46.55..±56.75, Z = 51.0..61.5)
-            for (sx = [-1, 1])
-                mirror([sx < 0 ? 1 : 0, 0, 0])
-                    translate([mb_x_in, y_plate_f, rail_z0])
-                        cube([mb_x_out - mb_x_in, 4.5, rail_h + 2.5]);
+                cylinder(d = p37d_gb_d + 2.2, h = mm_front_t);
+            // Горни рамена (Z = 51.0..59.0 mm, дебелина 7.40 mm — лягат плътно под горната платформа!)
+            translate([-mm_arm_x_max, mm_y_plate_f, rail_z0])
+                cube([2 * mm_arm_x_max, mm_front_t, rail_h]);
         }
         // Легло MR128 за централния вал (Z=35.5)
-        translate([0, y_plate_f - 0.5, transfer_z]) rotate([-90, 0, 0]) cylinder(d = 12.15, h = 5.5);
-        // Пилотен отвор Ø12.3 mm за ексцентричния праг (Z=54.7)
-        translate([0, y_plate_f - 0.5, motor_shaft_z])
+        translate([0, mm_y_plate_f - 0.5, transfer_z])
         rotate([-90, 0, 0])
-            cylinder(d = p37d_boss_d + 0.30, h = 5.5);
-        // 6x проходни отвора M3 (ф3.4 mm) на PCD Ø31.0 mm (M3x6 -> 1.5 mm резба ≤3.0 mm макс.!)
+            cylinder(d = 12.15, h = mm_front_t + 1.0);
+        // Пилотен отвор Ø12.3 mm за ексцентричния праг (Z=54.7)
+        translate([0, mm_y_plate_f - 0.5, motor_shaft_z])
+        rotate([-90, 0, 0])
+            cylinder(d = p37d_boss_d + 0.30, h = mm_front_t + 1.0);
+        // 6x проходни отвора M3 (ф3.4 mm) на PCD Ø31.0 mm (M3x10 -> 2.60 mm резба ≤3.0 mm макс.!)
         for (k = [0 : 5]) {
             th = motor_shaft_ang + 30 + k * 60;
-            translate([p37d_pcd_r * cos(th), y_plate_f - 0.5, motor_z + p37d_pcd_r * sin(th)])
+            translate([p37d_pcd_r * cos(th), mm_y_plate_f - 0.5, motor_z + p37d_pcd_r * sin(th)])
             rotate([-90, 0, 0])
-                cylinder(d = 3.4, h = 5.5, $fn = 24);
+                cylinder(d = 3.4, h = mm_front_t + 1.0, $fn = 24);
         }
-        // Канали 5.20 x 8.10 mm, с които плочата обхваща надлъжните греди (±51.65 mm)
-        for (sx = [-1, 1])
-            mirror([sx < 0 ? 1 : 0, 0, 0])
-                translate([mb_slot0, y_plate_f - 0.5, rail_z0 - 0.1])
-                    cube([mb_slot1 - mb_slot0, 5.5, rail_h + 0.1]);
+        // 2x горни глухи отвора ф2.65 x 7.6 mm за резба M3 (M3x10 отгоре през Z = 61.50 mm)
+        for (sx = [-1, 1]) {
+            translate([sx * mm_top_bolt_x, mm_f_bolt_y, 51.4])
+                cylinder(d = 2.65, h = 7.7, $fn = 24);
+            translate([sx * mm_top_bolt_x, mm_f_bolt_y, 58.65])
+                cylinder(d1 = 2.65, d2 = 3.55, h = 0.45, $fn = 24);
+        }
+        // 2x долни глухи отвора ф2.65 x 7.6 mm за резба M3 (M3x10 отдолу през Z = 20.00 mm)
+        for (sx = [-1, 1]) {
+            translate([sx * mm_bot_bolt_x, mm_f_bolt_y, 22.9])
+                cylinder(d = 2.65, h = 7.7, $fn = 24);
+            translate([sx * mm_bot_bolt_x, mm_f_bolt_y, 22.95])
+                cylinder(d1 = 3.55, d2 = 2.65, h = 0.45, $fn = 24);
+        }
     }
+}
 
-    // Задна симетрична лагерна стойка + централна U-люлка греда-до-греда (Y=+19.5..+24.0 mm)
+// Задна стойка на мотора + U-люлка — изцяло плоска 7.40 mm без чупки (Y = +16.6..+24.0 mm, |X| <= 34.0 mm)
+module motor_mount_rear_plate() {
     color("SteelBlue", 0.85)
     difference() {
         union() {
-            // Централен пилон до skid plate (X = -19..+19, Z = 23.0..motor_z)
-            translate([-19.0, y_plate_r, 23.0]) cube([38.0, 4.5, motor_z - 23.0]);
-            // Вътрешни рамена (Z = 51.0..59.0 mm — лягат плътно под страничните площадки!)
-            translate([-mb_x_in, y_plate_r, rail_z0])
-                cube([2 * mb_x_in, 4.5, rail_h]);
-            // Затворени 3-странни П-скоби около ДВЕТЕ надлъжни греди (X = ±46.55..±56.75, Z = 51.0..61.5)
-            for (sx = [-1, 1])
-                mirror([sx < 0 ? 1 : 0, 0, 0])
-                    translate([mb_x_in, y_plate_r, rail_z0])
-                        cube([mb_x_out - mb_x_in, 4.5, rail_h + 2.5]);
+            // Централен пилон до skid plate (X = -19..+19, Z = 23.0..motor_z, дебелина 7.40 mm)
+            translate([-19.0, mm_y_plate_r, 23.0])
+                cube([38.0, mm_rear_t, motor_z - 23.0]);
+            // Горни рамена (Z = 51.0..59.0 mm, дебелина 7.40 mm — лягат плътно под горната платформа!)
+            translate([-mm_arm_x_max, mm_y_plate_r, rail_z0])
+                cube([2 * mm_arm_x_max, mm_rear_t, rail_h]);
         }
         // Легло MR128 за централния вал (Z=35.5)
-        translate([0, y_plate_r - 0.5, transfer_z]) rotate([-90, 0, 0]) cylinder(d = 12.15, h = 5.5);
-        // U-люлка Ø35.2 mm под тялото Ø34.8 mm на мотора (Z_center = 61.7)
-        translate([0, y_plate_r - 0.5, motor_z])
+        translate([0, mm_y_plate_r - 0.5, transfer_z])
         rotate([-90, 0, 0])
-            cylinder(d = p37d_can_d + 0.40, h = 5.5);
-        // Канали 5.20 x 8.10 mm върху надлъжните греди (±51.65 mm)
-        for (sx = [-1, 1])
-            mirror([sx < 0 ? 1 : 0, 0, 0])
-                translate([mb_slot0, y_plate_r - 0.5, rail_z0 - 0.1])
-                    cube([mb_slot1 - mb_slot0, 5.5, rail_h + 0.1]);
+            cylinder(d = 12.15, h = mm_rear_t + 1.0);
+        // U-люлка Ø35.2 mm под тялото Ø34.8 mm на мотора (Z_center = 61.7)
+        translate([0, mm_y_plate_r - 0.5, motor_z])
+        rotate([-90, 0, 0])
+            cylinder(d = p37d_can_d + 0.40, h = mm_rear_t + 1.0);
+        // 2x горни глухи отвора ф2.65 x 7.6 mm за резба M3 (M3x10 отгоре през Z = 61.50 mm)
+        for (sx = [-1, 1]) {
+            translate([sx * mm_top_bolt_x, mm_r_bolt_y, 51.4])
+                cylinder(d = 2.65, h = 7.7, $fn = 24);
+            translate([sx * mm_top_bolt_x, mm_r_bolt_y, 58.65])
+                cylinder(d1 = 2.65, d2 = 3.55, h = 0.45, $fn = 24);
+        }
+        // 2x долни глухи отвора ф2.65 x 7.6 mm за резба M3 (M3x10 отдолу през Z = 20.00 mm)
+        for (sx = [-1, 1]) {
+            translate([sx * mm_bot_bolt_x, mm_r_bolt_y, 22.9])
+                cylinder(d = 2.65, h = 7.7, $fn = 24);
+            translate([sx * mm_bot_bolt_x, mm_r_bolt_y, 22.95])
+                cylinder(d1 = 3.55, d2 = 2.65, h = 0.45, $fn = 24);
+        }
     }
+}
+
+// Плоча за 3D печат (susp_view = 12): предна (7.4 mm) + задна (7.4 mm) стойка легнали плоско на Z = 0 (144.0 x 58.2 x 7.4 mm, БЕЗ подпори)
+module motor_mounts_print_plate() {
+    translate([-38.0, 0, 0])
+    rotate([90, 0, 0])
+    translate([0, -mm_y_plate_f, -52.1])
+        motor_mount_front_plate();
+
+    translate([38.0, 0, 0])
+    rotate([-90, 0, 0])
+    translate([0, -(mm_y_plate_r + mm_rear_t), -42.35])
+        motor_mount_rear_plate();
 }
 
 module _sc_drive_cup_only() {
@@ -1456,31 +1525,87 @@ module coil_spring_8x10(h_curr = 8.5) {
 // Print-in-place 4-link щангите (_pip_chamf_cyl, suspension_link, short/long_suspension_link_print)
 // са изнесени в самостоятелния файл: wheel-and-transmission/Suspension Links Print-In-Place.scad
 
-// Централна dogbone полуоска (кучешка кост с две сфери ф5.8 mm и щифтове ф1.5 x 9.5 mm)
+// Централна dogbone полуоска (кучешка кост с две сфери ф5.8 mm, плоска база за печат и отвори ф1.5 mm за щифтове)
 module center_dogbone_shaft(p_axle, p_transfer) {
     v   = p_transfer - p_axle;
     len = norm(v);
-    dir = v / len;
-    ang_y = acos(dir[2]);
-    ax_rot = cross([0, 0, 1], dir);
+    ex  = v / len;
+    up0 = (abs(ex[2]) < 0.99) ? [0, 0, 1] : [1, 0, 0];
+    ey0 = cross(up0, ex);
+    ey  = ey0 / norm(ey0);
+    ez  = cross(ex, ey);
 
-    translate(p_axle)
-    rotate(a = norm(ax_rot) > 1e-5 ? ang_y : (dir[2] < 0 ? 180 : 0),
-           v = norm(ax_rot) > 1e-5 ? ax_rot : [1, 0, 0])
-        _sc_center_dogbone_body(shaft_len = len);
+    multmatrix([
+        [ex[0], ey[0], ez[0], p_axle[0]],
+        [ex[1], ey[1], ez[1], p_axle[1]],
+        [ex[2], ey[2], ez[2], p_axle[2]],
+        [0,     0,     0,     1        ]
+    ])
+        _sc_center_dogbone_body(shaft_len = len, show_pins = true);
 }
 
-module _sc_center_dogbone_body(shaft_len = 37.5) {
-    color("Gold") {
-        sphere(d = 5.8, $fn = 24);
-        translate([0, 0, shaft_len]) sphere(d = 5.8, $fn = 24);
-        cylinder(d = 4.0, h = shaft_len, $fn = 24);
+// Печатаема централна dogbone полуоска (по Х = 0..shaft_len, плоска база Z = -flat_z, вертикални отвори ф1.50 mm)
+module _sc_center_dogbone_body(shaft_len = 30.0, show_pins = false) {
+    ball_d        = dogbone_param("ball_d");      // 5.80 mm (за чашки ф6.0 mm)
+    pin_hole_d    = dogbone_param("pin_hole_d");  // 1.50 mm (за набиване на стоманени щифтове ф1.5 x 9.5 mm)
+    flat_z        = dogbone_param("flat_z");      // 2.45 mm (плоска основа за печат БЕЗ подпори)
+    neck_free_len = 6.2;                          // Свободна шийка ф3.5 mm от центъра на всяка сфера (±20° ъгъл, +1.0 mm)
+    body_d        = 5.4;                          // Заоблено централно тяло ф5.4 mm (плоска основа 2.27 mm без остри ръбове)
+    body_x0       = min(7.6, shaft_len / 2 - 0.5);
+
+    color("Gold")
+    difference() {
+        union() {
+            // А) Двете крайни сфери ф5.8 mm (при X = 0 и X = shaft_len)
+            sphere(d = ball_d, $fn = 48);
+            translate([shaft_len, 0, 0]) sphere(d = ball_d, $fn = 48);
+
+            // Б) Свободни шийки ф3.5 mm при двете сфери (свободна зона за ъгъла в чашките)
+            rotate([0, 90, 0]) cylinder(d = 3.5, h = shaft_len, $fn = 36);
+
+            // В) Плавен заоблен преход от шийките ф3.5 mm към усилено централно тяло ф5.4 mm (без правоъгълни ръбове)
+            hull() {
+                translate([neck_free_len, 0, 0]) sphere(d = 3.5, $fn = 36);
+                translate([body_x0, 0, 0])       sphere(d = body_d, $fn = 44);
+            }
+            hull() {
+                translate([body_x0, 0, 0])             sphere(d = body_d, $fn = 44);
+                translate([shaft_len - body_x0, 0, 0]) sphere(d = body_d, $fn = 44);
+            }
+            hull() {
+                translate([shaft_len - body_x0, 0, 0])       sphere(d = body_d, $fn = 44);
+                translate([shaft_len - neck_free_len, 0, 0]) sphere(d = 3.5, $fn = 36);
+            }
+        }
+
+        // Равно срязване отдолу за плътна база за печат (Z = -flat_z)
+        translate([-10, -10, -flat_z - 10])
+            cube([shaft_len + 20, 20, 10]);
+
+        // Симетрично срязване отгоре за динамичен баланс (Z = +flat_z)
+        translate([-10, -10, flat_z])
+            cube([shaft_len + 20, 20, 10]);
+
+        // 2x вертикални отвора ф1.50 mm за набиване на стоманени щифтове в двете сфери
+        for (x0 = [0, shaft_len])
+            translate([x0, 0, 0])
+                cylinder(d = pin_hole_d, h = 12, center = true, $fn = 24);
     }
-    color("Crimson")
-    for (z0 = [0, shaft_len])
-        translate([0, 0, z0])
-        rotate([0, 90, 0])
-            cylinder(d = 1.5, h = 9.5, center = true, $fn = 16);
+
+    // Визуализация на двата стоманени щифта ф1.5 x 9.5 mm (само в сглобения изглед)
+    if (show_pins)
+        color("Crimson")
+        for (x0 = [0, shaft_len])
+            translate([x0, 0, 0])
+                cylinder(d = 1.5, h = 9.5, center = true, $fn = 16);
+}
+
+// Плоча за 3D печат (susp_view = 5): легнала на плоската страна (Z = 0..4.90 mm, 35.8 x 5.8 mm, БЕЗ подпори)
+module center_dogbone_shaft_print() {
+    shaft_len = (wheelbase / 2 - bevel_ball_y) - transfer_ball_y; // 30.00 mm
+    flat_z    = dogbone_param("flat_z");                          // 2.45 mm
+    translate([-shaft_len / 2, 0, flat_z])
+        _sc_center_dogbone_body(shaft_len = shaft_len, show_pins = false);
 }
 
 module _sc_bearing(od, id, w) {

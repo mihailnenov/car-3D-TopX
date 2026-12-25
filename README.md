@@ -40,6 +40,7 @@ Self-made 1:14-scale 4×4 car model (Volvo XC90-inspired body) designed to be pr
 ## Main Files
 - [Car Assembled Model.scad](Car%20Assembled%20Model.scad) — full 4×4 car assembly (axles, chassis, Pololu 37D drivetrain, steering, Porsche Cayenne body)
 - [Suspension and Chassis.scad](Suspension%20and%20Chassis.scad) — ladder frame, 4-link suspension, Pololu 37D transfer case, dogbone shafts, upper spring towers, bevel stand print plate (`susp_view = 9`)
+- [Upper Deck Support Bracket.scad](Upper%20Deck%20Support%20Bracket.scad) — `2×` clip-on upper deck support brackets (`21 × 7 × 19 mm`, `45°` edge chamfers) fitted over the central rail joiner sleeves (`Y = 0`) and integrated into [Car Assembled Model.scad](Car%20Assembled%20Model.scad)
 - [Volvo XC90 Body.scad](Volvo%20XC90%20Body.scad) — modular low-slung Volvo XC90 body split across 7 Prusa MINI print plates
 - [Top Body With Wing.scad](Top%20Body%20With%20Wing.scad) — elongated (`352 mm`) oval Porsche Cayenne body with lower sculpted front/rear bumpers & diffuser fins, forward-facing headlights, recessed contours, GT racer rear wing (`body_view = 7`), and 4 Prusa MINI print quadrants
 - [diferential-small/Rear Axle Stand.scad](diferential-small/Rear%20Axle%20Stand.scad) — rear non-steering axle stand, cupless hubs, straight half-shafts
