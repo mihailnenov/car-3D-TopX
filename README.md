@@ -28,6 +28,14 @@ Self-made 1:14-scale 4×4 car model (Volvo XC90-inspired body) designed to be pr
 | Portal final drive | `Z=10 → Z=14` | `m = 1.2` | `1.40:1` |
 | **Total (motor → wheel)** | — | — | **`44.30:1`** (`~224 RPM` wheel / **`~2.37 km/h`** on LEGO `56×26` tires) |
 
+### Electronics & Power BOM
+- **Battery Pack (3S1P)**: **`3× Samsung INR18650-35E`** (1-pack × 3) — `3.6V` nominal per cell (`10.8V` nominal / `12.6V` max in 3S), `3500 mAh`, `8 A` continuous discharge (`13 A` max), `Ø18.55 × 65.25 mm` unprotected flat-top Li-Ion *(use with a high-current leaf-spring 3S holder or welded pack, `3S` BMS / low-voltage cutoff, and `XT30` plug)*
+- **Microcontroller**: **Raspberry Pi Pico 2 W** (RP2350, mounted pins-up on `5.0 mm` standoffs)
+- **Motor Driver**: **Cytron MD13S** (`13 A`, `6–30V`, PWM/DIR)
+- **5V Regulator**: **SparkFun BabyBuck 5V 3A**
+- **Capacitors**: `1× 470–1000 µF 25V` (MD13S `VIN/GND`) + `1× 470–1000 µF 16V` (BabyBuck `5V OUT/GND`), `Ø10 × 16 mm` radial electrolytic
+- **Power Protection & Wiring**: `XT30` connector, `10–15 A` fuse, `SPST` power switch, `18 AWG` main power wires, `22 AWG` (`~1.35 mm` OD) 5V & signal wires (see [Electric Wiring - All.jpeg](Electric%20Wiring%20-%20All.jpeg))
+
 ### Other Key Hardware
 - **Steering Servo**: Tower Pro **MG90S** (chassis-mounted CMS servo, front crossmember)
 - **Tires**: **LEGO `56×26`** balloon tires (`OD = 56.0 mm`, `W = 26.0 mm`)
@@ -41,6 +49,8 @@ Self-made 1:14-scale 4×4 car model (Volvo XC90-inspired body) designed to be pr
 - [Car Assembled Model.scad](Car%20Assembled%20Model.scad) — full 4×4 car assembly (axles, chassis, Pololu 37D drivetrain, steering, Porsche Cayenne body)
 - [Suspension and Chassis.scad](Suspension%20and%20Chassis.scad) — ladder frame, 4-link suspension, Pololu 37D transfer case, dogbone shafts, upper spring towers, bevel stand print plate (`susp_view = 9`)
 - [Upper Deck Support Bracket.scad](Upper%20Deck%20Support%20Bracket.scad) — `2×` clip-on upper deck support brackets (`21 × 7 × 19 mm`, `45°` edge chamfers) fitted over the central rail joiner sleeves (`Y = 0`) and integrated into [Car Assembled Model.scad](Car%20Assembled%20Model.scad)
+- [Electricronics Tray.scad](Electricronics%20Tray.scad) — compact `82 × 95 mm` electronics tray (`3 mm` walls, inside-wall engraved labels, `4×` internal `Ø3.2 mm` mounting holes, `5.0 mm` Pico 2 W standoffs, `8.0 mm` USB cutout, and `7` `Ø1.35 mm` support-free snap-in cable channels)
+- [Electric Wiring - All.jpeg](Electric%20Wiring%20-%20All.jpeg) — full 2D electronics wiring schematic (3S battery, XT30, fuse, switch, MD13S, BabyBuck 5V, capacitors, Pico 2 W, Pololu 37D, MG90S)
 - [Volvo XC90 Body.scad](Volvo%20XC90%20Body.scad) — modular low-slung Volvo XC90 body split across 7 Prusa MINI print plates
 - [Top Body With Wing.scad](Top%20Body%20With%20Wing.scad) — elongated (`352 mm`) oval Porsche Cayenne body with lower sculpted front/rear bumpers & diffuser fins, forward-facing headlights, recessed contours, GT racer rear wing (`body_view = 7`), and 4 Prusa MINI print quadrants
 - [diferential-small/Rear Axle Stand.scad](diferential-small/Rear%20Axle%20Stand.scad) — rear non-steering axle stand, cupless hubs, straight half-shafts
